@@ -118,9 +118,48 @@
             </LinearLayout>
 
             <Switch
+                android:id="@+id/slideshow_fill"
+                style="@style/OwnYourFrame.Switch"
+                android:text="@string/slideshow_fill" />
+
+            <TextView
+                style="@style/OwnYourFrame.Body"
+                android:text="@string/slideshow_fill_hint"
+                android:textSize="14sp" />
+
+            <Switch
                 android:id="@+id/slideshow_random"
                 style="@style/OwnYourFrame.Switch"
                 android:text="@string/slideshow_random" />
+
+            <Switch
+                android:id="@+id/slideshow_collages"
+                style="@style/OwnYourFrame.Switch"
+                android:text="@string/slideshow_collages" />
+
+            <LinearLayout
+                android:id="@+id/slideshow_collage_size_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/slideshow_collage_size_label"
+                    style="@style/OwnYourFrame.Body"
+                    android:layout_marginBottom="0dp"
+                    android:textColor="@color/text_primary" />
+
+                <SeekBar
+                    android:id="@+id/slideshow_collage_size"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp" />
+
+                <TextView
+                    style="@style/OwnYourFrame.Body"
+                    android:layout_marginBottom="0dp"
+                    android:text="@string/slideshow_collages_hint"
+                    android:textSize="14sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout

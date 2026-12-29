@@ -26,8 +26,11 @@
     <string name="network_no_address">No web address</string>
     <string name="network_summary_disconnected">Not connected</string>
     <string name="storage_summary">%1$d photos · %2$s free</string>
-    <string name="slideshow_summary_random">%1$s per photo · random order</string>
-    <string name="slideshow_summary_ordered">%1$s per photo · in order</string>
+    <string name="slideshow_summary">%1$s per slide · %2$s · %3$s</string>
+    <string name="slideshow_order_shuffled">shuffled</string>
+    <string name="slideshow_order_in_order">in order</string>
+    <string name="slideshow_summary_collages">collages up to %1$d photos</string>
+    <string name="slideshow_summary_single">one photo at a time</string>
     <string name="maintenance_summary">Android Settings, Developer Options, exit to Frameo</string>
     <string name="device_summary">%1$s · Android %2$s</string>
 
@@ -52,8 +55,13 @@
     <string name="storage_ready">%1$s\n%2$d photos · %3$s free</string>
     <string name="storage_grant_failed">Could not open the All files access screen. Grant it from Android Settings › Apps › Special app access › All files access.</string>
 
-    <string name="slideshow_interval">Time per photo</string>
-    <string name="slideshow_random">Random order</string>
+    <string name="slideshow_interval">Time per slide</string>
+    <string name="slideshow_random">Shuffle</string>
+    <string name="slideshow_fill">Fill the screen</string>
+    <string name="slideshow_fill_hint">A single photo is zoomed to fill the frame when that crops at most 30% of it; otherwise it is shown whole.</string>
+    <string name="slideshow_collages">Collages</string>
+    <string name="slideshow_collage_size">Up to %1$d photos per slide</string>
+    <string name="slideshow_collages_hint">Photos are grouped by shape so portraits and landscapes each get a fitting place. No photo loses more than 30% of its area.</string>
 
     <string name="web_enabled">Web server enabled</string>
     <string name="web_credentials_not_set">Username and password: not set</string>

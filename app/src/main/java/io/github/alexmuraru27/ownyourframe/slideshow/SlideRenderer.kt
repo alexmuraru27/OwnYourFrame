@@ -15,8 +15,8 @@ import java.io.File
 class Slide(val names: List<String>, val choice: Collages.Choice)
 
 /**
- * Draws a slide into one screen-sized bitmap. A single photo is shown whole (letterboxed); collage cells are
- * filled with centre-cropped photos, each decoded only at its cell size, one at a time.
+ * Draws a slide into one screen-sized bitmap. A single photo is shown whole (letterboxed) or fills the screen;
+ * collage cells are filled with centre-cropped photos, each decoded only at its cell size, one at a time.
  */
 object SlideRenderer
 {
@@ -40,8 +40,13 @@ object SlideRenderer
         }
         val canvas = Canvas(collage)
         canvas.drawColor(Color.BLACK)
-        val gap = width * GAP_FRACTION
-        val corner = width * CORNER_FRACTION
+        var gap = width * GAP_FRACTION
+        var corner = width * CORNER_FRACTION
+        if (slide.choice.template === Collages.FILL)
+        {
+            gap = 0f
+            corner = 0f
+        }
 
         val cells = slide.choice.template.cells
         for (cellIndex in cells.indices)

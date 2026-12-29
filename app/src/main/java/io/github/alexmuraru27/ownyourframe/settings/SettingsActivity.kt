@@ -30,6 +30,7 @@ import io.github.alexmuraru27.ownyourframe.OwnYourFrameApp
 import io.github.alexmuraru27.ownyourframe.R
 import io.github.alexmuraru27.ownyourframe.display.Brightness
 import io.github.alexmuraru27.ownyourframe.display.SleepSchedule
+import io.github.alexmuraru27.ownyourframe.slideshow.Collages
 import io.github.alexmuraru27.ownyourframe.slideshow.SlideshowActivity
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import io.github.alexmuraru27.ownyourframe.web.ServerStatus
@@ -215,26 +216,73 @@ class SettingsActivity : Activity()
             }
         }
 
+        val fill = findViewById<Switch>(R.id.slideshow_fill)
+        fill.isChecked = app.settings.fillScreen
+        fill.setOnCheckedChangeListener { _, checked -> app.settings.fillScreen = checked }
+
         val random = findViewById<Switch>(R.id.slideshow_random)
         random.isChecked = app.settings.randomOrder
         random.setOnCheckedChangeListener { _, checked ->
             app.settings.randomOrder = checked
             refreshSlideshowSummary()
         }
+
+        val collages = findViewById<Switch>(R.id.slideshow_collages)
+        collages.isChecked = app.settings.collagesEnabled
+        collages.setOnCheckedChangeListener { _, checked ->
+            app.settings.collagesEnabled = checked
+            refreshCollageControls()
+        }
+
+        val collageSize = findViewById<SeekBar>(R.id.slideshow_collage_size)
+        collageSize.min = AppSettings.MIN_COLLAGE_PHOTOS
+        collageSize.max = Collages.MAX_PHOTOS
+        collageSize.progress = app.settings.maxPhotosPerSlide
+        collageSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener
+        {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean)
+            {
+                if (fromUser)
+                {
+                    app.settings.maxPhotosPerSlide = progress
+                    refreshCollageControls()
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar)
+            {
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar)
+            {
+            }
+        })
+        refreshCollageControls()
+    }
+
+    private fun refreshCollageControls()
+    {
+        val group = findViewById<View>(R.id.slideshow_collage_size_group)
+        group.visibility = if (app.settings.collagesEnabled) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.slideshow_collage_size_label).text =
+            getString(R.string.slideshow_collage_size, app.settings.maxPhotosPerSlide)
         refreshSlideshowSummary()
     }
 
     private fun refreshSlideshowSummary()
     {
         val interval = intervalLabel(app.settings.intervalSeconds)
+        var order = getString(R.string.slideshow_order_in_order)
         if (app.settings.randomOrder)
         {
-            setSummary(R.id.row_slideshow, getString(R.string.slideshow_summary_random, interval))
+            order = getString(R.string.slideshow_order_shuffled)
         }
-        else
+        var layout = getString(R.string.slideshow_summary_single)
+        if (app.settings.collagesEnabled)
         {
-            setSummary(R.id.row_slideshow, getString(R.string.slideshow_summary_ordered, interval))
+            layout = getString(R.string.slideshow_summary_collages, app.settings.maxPhotosPerSlide)
         }
+        setSummary(R.id.row_slideshow, getString(R.string.slideshow_summary, interval, order, layout))
     }
 
     private fun setUpDisplayControls()

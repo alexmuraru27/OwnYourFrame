@@ -15,6 +15,7 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.TextView
+import io.github.alexmuraru27.ownyourframe.AppSettings
 import io.github.alexmuraru27.ownyourframe.Navigation
 import io.github.alexmuraru27.ownyourframe.OwnYourFrameApp
 import io.github.alexmuraru27.ownyourframe.R
@@ -28,7 +29,7 @@ import kotlin.random.Random
 
 /**
  * Fullscreen slideshow of the photos at the SD-card root.
- * Each slide shows 1–4 photos (see [Collages]). Memory: the shown slide, the one fading out and the one being\n * rendered, each one screen-sized bitmap, plus a single cell-sized photo while a collage is drawn.
+ * Each slide shows 1–5 photos (see [Collages]). Memory: the shown slide, the one fading out and the one being\n * rendered, each one screen-sized bitmap, plus a single cell-sized photo while a collage is drawn.
  */
 class SlideshowActivity : Activity()
 {
@@ -197,7 +198,7 @@ class SlideshowActivity : Activity()
             return
         }
 
-        val candidates = playlist.peek(Collages.MAX_PHOTOS)
+        val candidates = playlist.peek(photosPerSlideLimit())
         if (candidates.isEmpty())
         {
             reload()
@@ -206,13 +207,23 @@ class SlideshowActivity : Activity()
         buildNewSlide(candidates, attemptsLeft)
     }
 
+    private fun photosPerSlideLimit(): Int
+    {
+        if (!app.settings.collagesEnabled)
+        {
+            return 1
+        }
+        return app.settings.maxPhotosPerSlide.coerceIn(AppSettings.MIN_COLLAGE_PHOTOS, Collages.MAX_PHOTOS)
+    }
+
     /** Picks a layout for the next photos, renders it off the main thread, then shows it. */
     private fun buildNewSlide(candidates: List<String>, attemptsLeft: Int)
     {
         generation++
         val token = generation
         val bounds = windowManager.currentWindowMetrics.bounds
-        val preferredCount = Collages.preferredCount(Random.Default)
+        val preferredCount = Collages.preferredCount(Random.Default, photosPerSlideLimit())
+        val allowFill = app.settings.fillScreen
         decoder?.execute {
             val names = ArrayList<String>()
             val aspects = ArrayList<Float>()
@@ -233,7 +244,7 @@ class SlideshowActivity : Activity()
             if (names.isNotEmpty())
             {
                 val screenAspect = bounds.width().toFloat() / bounds.height()
-                val choice = Collages.choose(aspects, screenAspect, preferredCount, Random.Default)
+                val choice = Collages.choose(aspects, screenAspect, preferredCount, allowFill, Random.Default)
                 val used = choice.template.cells.size
                 slide = Slide(names.subList(0, used).toList(), choice)
                 bitmap = render(slide, bounds.width(), bounds.height())

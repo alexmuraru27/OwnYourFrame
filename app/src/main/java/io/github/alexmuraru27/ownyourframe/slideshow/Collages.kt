@@ -5,7 +5,7 @@ import kotlin.math.min
 import kotlin.random.Random
 
 /**
- * Collage layouts for 1–4 photos and the choice of which layout fits the next photos best.
+ * Collage layouts for 1–5 photos and the choice of which layout fits the next photos best.
  * Cells are fractions of the screen. Photos fill their cell (centre crop); a layout is only used when no photo
  * would lose more than [MAX_CROP] of its area, so portraits land in tall cells and landscapes in wide ones.
  */
@@ -24,7 +24,7 @@ object Collages
     /** [photoForCell] maps each cell of [template] to an index in the candidate photo list. */
     class Choice(val template: Template, val photoForCell: IntArray)
 
-    const val MAX_PHOTOS = 4
+    const val MAX_PHOTOS = 5
 
     /** The largest share of a photo's area that may be cropped away to fill its cell. */
     const val MAX_CROP = 0.3f
@@ -32,7 +32,11 @@ object Collages
     private const val THIRD = 1f / 3f
     private const val TWO_THIRDS = 2f / 3f
 
+    /** One photo shown whole (letterboxed). */
     val SINGLE = Template("single", listOf(Cell(0f, 0f, 1f, 1f)))
+
+    /** One photo filling the whole screen (centre-cropped, at most [MAX_CROP]). */
+    val FILL = Template("fill", listOf(Cell(0f, 0f, 1f, 1f)))
 
     val TEMPLATES = listOf(
         Template("two-columns", listOf(Cell(0f, 0f, 0.5f, 1f), Cell(0.5f, 0f, 0.5f, 1f))),
@@ -58,18 +62,50 @@ object Collages
         Template(
             "portrait-right-wide-and-two",
             listOf(Cell(0.6f, 0f, 0.4f, 1f), Cell(0f, 0f, 0.6f, 0.5f), Cell(0f, 0.5f, 0.3f, 0.5f), Cell(0.3f, 0.5f, 0.3f, 0.5f))
+        ),
+        Template(
+            "portrait-centre-four-corners",
+            listOf(
+                Cell(0f, 0f, THIRD, 0.5f),
+                Cell(0f, 0.5f, THIRD, 0.5f),
+                Cell(THIRD, 0f, THIRD, 1f),
+                Cell(TWO_THIRDS, 0f, THIRD, 0.5f),
+                Cell(TWO_THIRDS, 0.5f, THIRD, 0.5f)
+            )
+        ),
+        Template(
+            "two-over-three",
+            listOf(
+                Cell(0f, 0f, 0.5f, 0.5f),
+                Cell(0.5f, 0f, 0.5f, 0.5f),
+                Cell(0f, 0.5f, THIRD, 0.5f),
+                Cell(THIRD, 0.5f, THIRD, 0.5f),
+                Cell(TWO_THIRDS, 0.5f, THIRD, 0.5f)
+            )
+        ),
+        Template(
+            "three-over-two",
+            listOf(
+                Cell(0f, 0f, THIRD, 0.5f),
+                Cell(THIRD, 0f, THIRD, 0.5f),
+                Cell(TWO_THIRDS, 0f, THIRD, 0.5f),
+                Cell(0f, 0.5f, 0.5f, 0.5f),
+                Cell(0.5f, 0.5f, 0.5f, 0.5f)
+            )
         )
     )
 
-    /** Relative chance of aiming for 1, 2, 3 or 4 photos on the next slide. */
-    private val COUNT_WEIGHTS = intArrayOf(35, 30, 20, 15)
+    /** Relative chance of aiming for 1, 2, 3, 4 or 5 photos on the next slide. */
+    private val COUNT_WEIGHTS = intArrayOf(35, 30, 20, 15, 10)
 
-    fun preferredCount(random: Random): Int
+    /** A random photo count between 1 and [maxCount], favouring fewer photos. */
+    fun preferredCount(random: Random, maxCount: Int): Int
     {
-        var roll = random.nextInt(COUNT_WEIGHTS.sum())
-        for (index in COUNT_WEIGHTS.indices)
+        val weights = COUNT_WEIGHTS.copyOf(maxCount.coerceIn(1, MAX_PHOTOS))
+        var roll = random.nextInt(weights.sum())
+        for (index in weights.indices)
         {
-            roll -= COUNT_WEIGHTS[index]
+            roll -= weights[index]
             if (roll < 0)
             {
                 return index + 1
@@ -80,9 +116,10 @@ object Collages
 
     /**
      * Chooses a layout for the first photos of [aspects] (width / height, in playlist order). Starts at
-     * [preferredCount] photos and uses fewer when no layout fits them without heavy cropping.
+     * [preferredCount] photos and uses fewer when no layout fits them without heavy cropping. A single photo fills the
+     * screen when [allowFill] is set and that crops at most [MAX_CROP]; otherwise it is shown whole.
      */
-    fun choose(aspects: List<Float>, screenAspect: Float, preferredCount: Int, random: Random): Choice
+    fun choose(aspects: List<Float>, screenAspect: Float, preferredCount: Int, allowFill: Boolean, random: Random): Choice
     {
         var count = min(preferredCount, aspects.size)
         while (count > 1)
@@ -93,6 +130,10 @@ object Collages
                 return choice
             }
             count--
+        }
+        if (allowFill && cropFraction(aspects[0], screenAspect) <= MAX_CROP)
+        {
+            return Choice(FILL, intArrayOf(0))
         }
         return Choice(SINGLE, intArrayOf(0))
     }
