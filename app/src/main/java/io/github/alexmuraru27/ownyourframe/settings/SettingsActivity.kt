@@ -51,6 +51,7 @@ class SettingsActivity : Activity()
         Page(R.id.row_web, R.id.page_web, R.drawable.ic_public, R.string.section_web),
         Page(R.id.row_slideshow, R.id.page_slideshow, R.drawable.ic_slideshow, R.string.section_slideshow),
         Page(R.id.row_display, R.id.page_display, R.drawable.ic_brightness, R.string.section_display),
+        Page(R.id.row_widgets, R.id.page_widgets, R.drawable.ic_widgets, R.string.section_widgets),
         Page(R.id.row_storage, R.id.page_storage, R.drawable.ic_sd_card, R.string.section_storage),
         Page(R.id.row_maintenance, R.id.page_maintenance, R.drawable.ic_build, R.string.section_maintenance),
         Page(R.id.row_device, R.id.page_device, R.drawable.ic_info, R.string.section_device)
@@ -100,6 +101,7 @@ class SettingsActivity : Activity()
         findViewById<Button>(R.id.storage_rescan).setOnClickListener { rescan() }
         setUpSlideshowControls()
         setUpDisplayControls()
+        WidgetsPage(this, app) { summary -> setSummary(R.id.row_widgets, summary) }
         findViewById<Button>(R.id.network_wifi).setOnClickListener { Navigation.openWifi(this) }
         webEnabled.setOnClickListener { onWebSwitchClicked() }
         findViewById<Button>(R.id.web_set_credentials).setOnClickListener {

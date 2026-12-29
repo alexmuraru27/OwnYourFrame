@@ -48,6 +48,37 @@
     <string name="sleep_admin_description">Turns the screen off at the sleep time. Turn sleep mode off in OwnYourFrame to remove this permission.</string>
     <string name="sleep_admin_explanation">Sleep mode needs this permission to turn the screen off at night. Nothing else is controlled.</string>
 
+    <string name="section_widgets">Widgets</string>
+    <string name="widget_enabled">Show clock and weather</string>
+    <string name="widget_style">Style</string>
+    <string name="widget_variant_classic">Classic</string>
+    <string name="widget_variant_card">Card</string>
+    <string name="widget_variant_compact">Compact bar</string>
+    <string name="widget_variant_big_clock">Big clock</string>
+    <string name="widget_position_hint">To move the widget, press and hold it on the slideshow, then drag it.</string>
+    <string name="widget_calendar">Calendar</string>
+    <string name="widget_show_time">Time</string>
+    <string name="widget_show_date">Date</string>
+    <string name="widget_time_zone">Time zone</string>
+    <string name="widget_time_zone_frame">Frame\'s time zone (%1$s)</string>
+    <string name="widget_time_zone_search">Search city, region or GMT offset</string>
+    <string name="widget_weather">Weather</string>
+    <string name="weather_enabled">Show weather</string>
+    <string name="weather_hint">Weather comes from Open-Meteo over the Internet. Only the chosen city\'s coordinates are sent, at most every 30 minutes. This is the only connection OwnYourFrame makes outside your network.</string>
+    <string name="weather_location">Location</string>
+    <string name="weather_choose_location">Choose a city</string>
+    <string name="weather_unit">Unit</string>
+    <string name="weather_unit_celsius">Celsius (°C)</string>
+    <string name="weather_unit_fahrenheit">Fahrenheit (°F)</string>
+    <string name="weather_search_title">Find a city</string>
+    <string name="weather_search_hint">City name</string>
+    <string name="weather_search">Search</string>
+    <string name="weather_search_failed">The city search failed. Check that the frame can reach the Internet.</string>
+    <string name="weather_search_empty">No city found with that name.</string>
+    <string name="widgets_summary_off">Off</string>
+    <string name="widgets_summary_weather">weather in %1$s</string>
+    <string name="widgets_summary_no_place">weather: choose a city</string>
+
     <string name="storage_grant">Grant All files access</string>
     <string name="storage_rescan">Rescan SD card</string>
     <string name="storage_no_permission">All files access is not granted.</string>

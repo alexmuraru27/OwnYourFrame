@@ -22,6 +22,8 @@ import io.github.alexmuraru27.ownyourframe.R
 import io.github.alexmuraru27.ownyourframe.image.PhotoShape
 import io.github.alexmuraru27.ownyourframe.settings.SettingsActivity
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
+import io.github.alexmuraru27.ownyourframe.widgets.FrameWidgetView
+import io.github.alexmuraru27.ownyourframe.widgets.WidgetPlacement
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -47,6 +49,13 @@ class SlideshowActivity : Activity()
     private lateinit var controls: View
     private lateinit var pauseIcon: ImageView
     private lateinit var pauseLabel: TextView
+    private lateinit var root: View
+    private lateinit var widget: FrameWidgetView
+    private var draggingWidget = false
+    private var grabX = 0f
+    private var grabY = 0f
+    private var dragFractionX = 0f
+    private var dragFractionY = 0f
 
     private val handler = Handler(Looper.getMainLooper())
     private val playlist = Playlist()
@@ -64,6 +73,14 @@ class SlideshowActivity : Activity()
     private val advanceRunnable = Runnable { show(Direction.NEXT, MAX_SKIPPED_PHOTOS) }
     private val reloadRunnable = Runnable { reload() }
     private val hideOverlayRunnable = Runnable { hideOverlay() }
+    private val weatherRunnable = object : Runnable
+    {
+        override fun run()
+        {
+            app.weather.refreshIfStale(app.settings) { bindWidget() }
+            handler.postDelayed(this, WEATHER_CHECK_MILLIS)
+        }
+    }
     private val minSwipeDistance by lazy { MIN_SWIPE_DP * resources.displayMetrics.density }
     private val minSwipeVelocity by lazy { ViewConfiguration.get(this).scaledMinimumFlingVelocity.toFloat() }
 
@@ -91,7 +108,23 @@ class SlideshowActivity : Activity()
         findViewById<View>(R.id.exit_button).setOnClickListener { Navigation.exitToFrameo(this) }
 
         val gestures = GestureDetector(this, TapListener())
-        findViewById<View>(R.id.root).setOnTouchListener { _, event -> gestures.onTouchEvent(event) }
+        root = findViewById(R.id.root)
+        // After a long press on the widget the same touch drags it; the detector ignores the rest of that touch.
+        root.setOnTouchListener { _, event ->
+            if (draggingWidget)
+            {
+                dragWidget(event)
+            }
+            gestures.onTouchEvent(event)
+        }
+        widget = findViewById(R.id.widget)
+        // The clock and weather text change the widget's size; keep it inside the screen at its chosen spot.
+        widget.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (!draggingWidget)
+            {
+                WidgetPlacement.place(widget, root, app.settings.widgetX, app.settings.widgetY)
+            }
+        }
     }
 
     override fun onStart()
@@ -100,13 +133,75 @@ class SlideshowActivity : Activity()
         hideSystemBars()
         started = true
         decoder = Executors.newSingleThreadExecutor()
+        bindWidget()
+        if (app.settings.widgetEnabled && app.settings.weatherEnabled)
+        {
+            handler.post(weatherRunnable)
+        }
         reload()
+    }
+
+    private fun bindWidget()
+    {
+        if (!started || !app.settings.widgetEnabled)
+        {
+            widget.visibility = View.GONE
+            return
+        }
+        widget.bind(app.settings, app.weather.current(app.settings))
+        widget.visibility = View.VISIBLE
+    }
+
+    private fun isOnWidget(x: Float, y: Float): Boolean
+    {
+        if (widget.visibility != View.VISIBLE)
+        {
+            return false
+        }
+        val left = widget.translationX
+        val top = widget.translationY
+        return x >= left && x <= left + widget.width && y >= top && y <= top + widget.height
+    }
+
+    private fun startWidgetDrag(x: Float, y: Float)
+    {
+        draggingWidget = true
+        grabX = x - widget.translationX
+        grabY = y - widget.translationY
+        dragFractionX = app.settings.widgetX
+        dragFractionY = app.settings.widgetY
+        widget.animate().scaleX(DRAG_SCALE).scaleY(DRAG_SCALE).alpha(DRAG_ALPHA).setDuration(OVERLAY_ANIMATION_MILLIS).start()
+    }
+
+    private fun dragWidget(event: MotionEvent)
+    {
+        val margin = WidgetPlacement.SCREEN_MARGIN_PX
+        dragFractionX = WidgetPlacement.fraction(event.x - grabX - margin, root.width - 2 * margin, widget.width)
+        dragFractionY = WidgetPlacement.fraction(event.y - grabY - margin, root.height - 2 * margin, widget.height)
+        WidgetPlacement.place(widget, root, dragFractionX, dragFractionY)
+        val action = event.actionMasked
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)
+        {
+            app.settings.widgetX = dragFractionX
+            app.settings.widgetY = dragFractionY
+            endWidgetDrag()
+        }
+    }
+
+    private fun endWidgetDrag()
+    {
+        draggingWidget = false
+        widget.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(OVERLAY_ANIMATION_MILLIS).start()
     }
 
     override fun onStop()
     {
         super.onStop()
         started = false
+        if (draggingWidget)
+        {
+            endWidgetDrag()
+        }
         generation++
         handler.removeCallbacksAndMessages(null)
         decoder?.shutdownNow()
@@ -468,6 +563,14 @@ class SlideshowActivity : Activity()
             showOverlay()
             return true
         }
+
+        override fun onLongPress(e: MotionEvent)
+        {
+            if (isOnWidget(e.x, e.y))
+            {
+                startWidgetDrag(e.x, e.y)
+            }
+        }
     }
 
     companion object
@@ -480,5 +583,8 @@ class SlideshowActivity : Activity()
         private const val CONTROLS_START_SCALE = 0.9f
         private const val CROSSFADE_MILLIS = 900L
         private const val MIN_SWIPE_DP = 80f
+        private const val WEATHER_CHECK_MILLIS = 10L * 60L * 1000L
+        private const val DRAG_SCALE = 1.06f
+        private const val DRAG_ALPHA = 0.85f
     }
 }

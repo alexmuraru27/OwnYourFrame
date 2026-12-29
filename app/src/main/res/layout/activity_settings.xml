@@ -36,6 +36,10 @@
                 layout="@layout/settings_row" />
 
             <include
+                android:id="@+id/row_widgets"
+                layout="@layout/settings_row" />
+
+            <include
                 android:id="@+id/row_storage"
                 layout="@layout/settings_row" />
 
@@ -240,6 +244,146 @@
                 android:layout_marginBottom="0dp"
                 android:text="@string/display_sleep_hint"
                 android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/page_widgets"
+            style="@style/OwnYourFrame.Card"
+            android:visibility="gone">
+
+            <Switch
+                android:id="@+id/widget_enabled"
+                style="@style/OwnYourFrame.Switch"
+                android:text="@string/widget_enabled" />
+
+            <LinearLayout
+                android:id="@+id/widget_options"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/widget_style"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp" />
+
+                    <Spinner
+                        android:id="@+id/widget_variant"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/OwnYourFrame.Body"
+                    android:text="@string/widget_position_hint"
+                    android:textSize="14sp" />
+
+                <TextView
+                    style="@style/OwnYourFrame.Section"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/widget_calendar" />
+
+                <Switch
+                    android:id="@+id/widget_show_time"
+                    style="@style/OwnYourFrame.Switch"
+                    android:text="@string/widget_show_time" />
+
+                <Switch
+                    android:id="@+id/widget_show_date"
+                    style="@style/OwnYourFrame.Switch"
+                    android:text="@string/widget_show_date" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/widget_time_zone"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp" />
+
+                    <Button
+                        android:id="@+id/widget_time_zone"
+                        style="@style/OwnYourFrame.Button.Secondary"
+                        android:layout_marginEnd="0dp" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/OwnYourFrame.Section"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/widget_weather" />
+
+                <Switch
+                    android:id="@+id/weather_enabled"
+                    style="@style/OwnYourFrame.Switch"
+                    android:text="@string/weather_enabled" />
+
+                <TextView
+                    style="@style/OwnYourFrame.Body"
+                    android:text="@string/weather_hint"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/weather_options"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/weather_location"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp" />
+
+                        <Button
+                            android:id="@+id/weather_location"
+                            style="@style/OwnYourFrame.Button.Secondary"
+                            android:layout_marginEnd="0dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/weather_unit"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp" />
+
+                        <Spinner
+                            android:id="@+id/weather_unit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout

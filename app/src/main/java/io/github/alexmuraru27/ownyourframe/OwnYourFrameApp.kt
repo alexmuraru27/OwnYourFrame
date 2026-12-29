@@ -13,6 +13,7 @@ import io.github.alexmuraru27.ownyourframe.web.CredentialStore
 import io.github.alexmuraru27.ownyourframe.web.LoginThrottle
 import io.github.alexmuraru27.ownyourframe.web.SessionManager
 import io.github.alexmuraru27.ownyourframe.web.Thumbnails
+import io.github.alexmuraru27.ownyourframe.widgets.WeatherService
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -25,6 +26,8 @@ class OwnYourFrameApp : Application()
     lateinit var credentials: CredentialStore
         private set
     lateinit var thumbnails: Thumbnails
+        private set
+    lateinit var weather: WeatherService
         private set
     val sessions = SessionManager()
     val loginThrottle = LoginThrottle()
@@ -49,6 +52,7 @@ class OwnYourFrameApp : Application()
         library = PhotoLibrary(this)
         credentials = CredentialStore(getSharedPreferences("credentials", MODE_PRIVATE))
         thumbnails = Thumbnails(cacheDir)
+        weather = WeatherService(getSharedPreferences("weather_cache", MODE_PRIVATE))
         registerCardReceiver()
         io.execute { library.refresh() }
         mainHandler.postDelayed(periodicCardCheck, CARD_CHECK_INTERVAL_MILLIS)
