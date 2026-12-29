@@ -16,7 +16,7 @@
         <!-- Top level of the settings tree: one row per page. -->
         <LinearLayout
             android:id="@+id/root_menu"
-            style="@style/OwnFrame.Card"
+            style="@style/OwnYourFrame.Card"
             android:padding="0dp">
 
             <include
@@ -46,51 +46,51 @@
 
         <LinearLayout
             android:id="@+id/page_network"
-            style="@style/OwnFrame.Card"
+            style="@style/OwnYourFrame.Card"
             android:visibility="gone">
 
             <TextView
                 android:id="@+id/network_address"
-                style="@style/OwnFrame.Highlight" />
+                style="@style/OwnYourFrame.Highlight" />
 
             <TextView
                 android:id="@+id/network_status"
-                style="@style/OwnFrame.Body"
+                style="@style/OwnYourFrame.Body"
                 android:textIsSelectable="true" />
 
             <Button
                 android:id="@+id/network_wifi"
-                style="@style/OwnFrame.Button"
+                style="@style/OwnYourFrame.Button"
                 android:text="@string/network_wifi" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/page_web"
-            style="@style/OwnFrame.Card"
+            style="@style/OwnYourFrame.Card"
             android:visibility="gone">
 
             <Switch
                 android:id="@+id/web_enabled"
-                style="@style/OwnFrame.Switch"
+                style="@style/OwnYourFrame.Switch"
                 android:text="@string/web_enabled" />
 
             <TextView
                 android:id="@+id/web_status"
-                style="@style/OwnFrame.Body" />
+                style="@style/OwnYourFrame.Body" />
 
             <TextView
                 android:id="@+id/web_credentials"
-                style="@style/OwnFrame.Body" />
+                style="@style/OwnYourFrame.Body" />
 
             <Button
                 android:id="@+id/web_set_credentials"
-                style="@style/OwnFrame.Button.Secondary"
+                style="@style/OwnYourFrame.Button.Secondary"
                 android:text="@string/web_set_credentials" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/page_slideshow"
-            style="@style/OwnFrame.Card"
+            style="@style/OwnYourFrame.Card"
             android:visibility="gone">
 
             <LinearLayout
@@ -115,18 +115,18 @@
 
             <Switch
                 android:id="@+id/slideshow_random"
-                style="@style/OwnFrame.Switch"
+                style="@style/OwnYourFrame.Switch"
                 android:text="@string/slideshow_random" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/page_storage"
-            style="@style/OwnFrame.Card"
+            style="@style/OwnYourFrame.Card"
             android:visibility="gone">
 
             <TextView
                 android:id="@+id/storage_status"
-                style="@style/OwnFrame.Body" />
+                style="@style/OwnYourFrame.Body" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -135,47 +135,47 @@
 
                 <Button
                     android:id="@+id/storage_grant"
-                    style="@style/OwnFrame.Button"
+                    style="@style/OwnYourFrame.Button"
                     android:text="@string/storage_grant" />
 
                 <Button
                     android:id="@+id/storage_rescan"
-                    style="@style/OwnFrame.Button.Secondary"
+                    style="@style/OwnYourFrame.Button.Secondary"
                     android:text="@string/storage_rescan" />
             </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/page_maintenance"
-            style="@style/OwnFrame.Card"
+            style="@style/OwnYourFrame.Card"
             android:visibility="gone">
 
             <Button
                 android:id="@+id/maintenance_android_settings"
-                style="@style/OwnFrame.Button.Secondary"
+                style="@style/OwnYourFrame.Button.Secondary"
                 android:text="@string/maintenance_android_settings" />
 
             <Button
                 android:id="@+id/maintenance_developer_options"
-                style="@style/OwnFrame.Button.Secondary"
+                style="@style/OwnYourFrame.Button.Secondary"
                 android:layout_marginTop="12dp"
                 android:text="@string/maintenance_developer_options" />
 
             <Button
                 android:id="@+id/maintenance_exit"
-                style="@style/OwnFrame.Button.Secondary"
+                style="@style/OwnYourFrame.Button.Secondary"
                 android:layout_marginTop="12dp"
                 android:text="@string/maintenance_exit" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/page_device"
-            style="@style/OwnFrame.Card"
+            style="@style/OwnYourFrame.Card"
             android:visibility="gone">
 
             <TextView
                 android:id="@+id/device_info"
-                style="@style/OwnFrame.Body"
+                style="@style/OwnYourFrame.Body"
                 android:layout_marginBottom="0dp"
                 android:textIsSelectable="true" />
         </LinearLayout>

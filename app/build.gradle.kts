@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.alexmuraru27.ownframe"
+    namespace = "io.github.alexmuraru27.ownyourframe"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "io.github.alexmuraru27.ownframe"
+        applicationId = "io.github.alexmuraru27.ownyourframe"
         minSdk = 30
         targetSdk = 34
         versionCode = 1

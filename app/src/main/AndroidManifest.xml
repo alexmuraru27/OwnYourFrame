@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Required only to open the local web server's listening socket. OwnFrame makes no outbound connections. -->
+    <!-- Required only to open the local web server's listening socket. OwnYourFrame makes no outbound connections. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -14,20 +14,20 @@
         tools:ignore="ScopedStorage" />
 
     <application
-        android:name=".OwnFrameApp"
+        android:name=".OwnYourFrameApp"
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:largeHeap="false"
         android:supportsRtl="true"
-        android:theme="@style/Theme.OwnFrame"
+        android:theme="@style/Theme.OwnYourFrame"
         tools:ignore="DataExtractionRules">
 
         <activity
             android:name=".slideshow.SlideshowActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="true"
-            android:theme="@style/Theme.OwnFrame.Fullscreen">
+            android:theme="@style/Theme.OwnYourFrame.Fullscreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -1,26 +1,26 @@
-# OwnFrame — Private, Local-Only Digital Photo Frame
+# OwnYourFrame — Private, Local-Only Digital Photo Frame
 
 *Your photos. Your frame. No cloud.*
 
-**Project status (2026-12-29):** USB ADB access established and confirmed to survive a reboot with Frameo enabled. Home launcher and native Android Settings behavior investigated. 128 GB FAT32 microSD mounting and ADB directory listing confirmed after resolving unsupported exFAT. OwnFrame-specific file picker/photo reading, root status, and physical microphone/camera presence still require verification. No custom application has been installed yet.
+**Project status (2026-12-29):** USB ADB access established and confirmed to survive a reboot with Frameo enabled. Home launcher and native Android Settings behavior investigated. 128 GB FAT32 microSD mounting and ADB directory listing confirmed after resolving unsupported exFAT. OwnYourFrame-specific file picker/photo reading, root status, and physical microphone/camera presence still require verification. No custom application has been installed yet.
 
 ## 1. Project objective
 
 Add a private, standalone photo display mode to an existing YIAISIGN 10X1 digital picture frame using our own lightweight, open-source Android application.
 
-OwnFrame is installed **alongside Frameo**. Frameo stays installed, enabled and fully functional as the frame's default app and Home launcher; OwnFrame is an additional app that the owner opens when wanted, and closing it returns to Frameo.
+OwnYourFrame is installed **alongside Frameo**. Frameo stays installed, enabled and fully functional as the frame's default app and Home launcher; OwnYourFrame is an additional app that the owner opens when wanted, and closing it returns to Frameo.
 
 The frame should display photos directly from a removable microSD card, without requiring a phone app, Internet access, a cloud account, a subscription, a NAS or a dedicated server.
 
-OwnFrame also runs a small built-in web server for managing photos from a browser on a phone or a PC on the same local network: view, upload and delete photos on the card. The server is reachable only from the local network, never from other networks or the Internet, and is protected by simple credentials.
+OwnYourFrame also runs a small built-in web server for managing photos from a browser on a phone or a PC on the same local network: view, upload and delete photos on the card. The server is reachable only from the local network, never from other networks or the Internet, and is protected by simple credentials.
 
-All OwnFrame photos are stored directly at the **root of the microSD card**: no OwnFrame folders or subdirectories.
+All OwnYourFrame photos are stored directly at the **root of the microSD card**: no OwnYourFrame folders or subdirectories.
 
 Two supported workflows:
 
 ```text
 Computer -> Copy photos to the root of the microSD card -> Insert card into frame -> Slideshow
-Phone or PC browser on the local network -> Log in to OwnFrame's web page -> Upload or delete photos -> Card root updated -> Slideshow
+Phone or PC browser on the local network -> Log in to OwnYourFrame's web page -> Upload or delete photos -> Card root updated -> Slideshow
 ```
 
 This document captures the project requirements, research, and actual diagnostic session. No rooting, firmware flashing, or custom app installations have been performed.
@@ -72,13 +72,13 @@ Our desired behavior:
 
 - No cloud services, accounts, subscriptions, analytics, ads or telemetry.
 - The slideshow works with Wi-Fi and Internet disconnected. Only the web server uses the network, and only the local network.
-- OwnFrame never needs Internet access and makes no outbound connections. It requests `android.permission.INTERNET` solely because Android requires it to open the web server's listening socket on the local network.
+- OwnYourFrame never needs Internet access and makes no outbound connections. It requests `android.permission.INTERNET` solely because Android requires it to open the web server's listening socket on the local network.
 - No `android.permission.RECORD_AUDIO` or camera permission in the custom app.
 - No unnecessary permissions, remote administration features, or uploads to external services.
 - The web server is reachable only from the frame's local network and requires credentials (see [Local network web server](#local-network-web-server)).
 - Photos are read from the root of the SD card; do not copy them into internal storage.
-- OwnFrame never modifies the contents of photo files. Photos are added or deleted only through an explicit, authenticated action in the web interface; uploads never overwrite existing files.
-- The frame joins the home Wi-Fi network for the local web interface. Frameo's own photo receiving requires Internet access; whether the frame's Internet access is allowed or blocked at the router is the owner's choice and does not affect OwnFrame. Blocking it at the router keeps OwnFrame's web interface working while cutting Frameo's cloud features.
+- OwnYourFrame never modifies the contents of photo files. Photos are added or deleted only through an explicit, authenticated action in the web interface; uploads never overwrite existing files.
+- The frame joins the home Wi-Fi network for the local web interface. Frameo's own photo receiving requires Internet access; whether the frame's Internet access is allowed or blocked at the router is the owner's choice and does not affect OwnYourFrame. Blocking it at the router keeps OwnYourFrame's web interface working while cutting Frameo's cloud features.
 - Use USB-only ADB for initial installation and diagnostics; do not enable wireless ADB.
 - USB ADB stays enabled permanently so the device can always be recovered from a trusted PC. Never disable ADB or USB debugging, and never revoke the trusted PC's authorization.
 
@@ -88,10 +88,10 @@ The custom APK does not replace the manufacturer-controlled Android system. An a
 
 ## 4. Proposed application
 
-Application name: **OwnFrame** (chosen by the owner; availability/trademark checks have not been done).
+Application name: **OwnYourFrame** (chosen by the owner; availability/trademark checks have not been done).
 
-- Proposed repository: `ownframe`
-- Proposed package: `io.github.yourusername.ownframe` (replace the username with the actual repository owner)
+- Repository: [alexmuraru27/OwnYourFrame](https://github.com/alexmuraru27/OwnYourFrame)
+- Package: `io.github.alexmuraru27.ownyourframe`
 - Tagline: *Your photos. Your frame. No cloud.*
 
 ### Minimum viable product (MVP)
@@ -113,20 +113,20 @@ Application name: **OwnFrame** (chosen by the owner; availability/trademark chec
 
 ### Coexistence with Frameo
 
-- Frameo stays installed, enabled and the default Home launcher. OwnFrame never disables, replaces or force-stops Frameo.
-- OwnFrame does not declare a Home launcher activity, so Android never prompts to choose a Home app and Frameo's startup behavior is unchanged.
-- OwnFrame declares a normal `LAUNCHER` activity. Exiting OwnFrame, or pressing Home, returns to Frameo.
-- OwnFrame does not auto-start its slideshow at boot or bring itself to the foreground; the owner opens it when wanted.
-- A touchscreen way to open OwnFrame without a PC must be confirmed on this firmware (for example via Android Settings app info, or a launch shortcut reachable from Frameo). ADB launch is the development fallback.
-- Frameo writes to the microSD card and can display photos from external storage. Verify that Frameo does not move, rename or delete files at the card root, and note whether Frameo also shows OwnFrame's photos.
-- Test interactions: Frameo returning itself to the foreground while OwnFrame is displayed, and Frameo's sleep schedule versus OwnFrame keeping the screen on.
+- Frameo stays installed, enabled and the default Home launcher. OwnYourFrame never disables, replaces or force-stops Frameo.
+- OwnYourFrame does not declare a Home launcher activity, so Android never prompts to choose a Home app and Frameo's startup behavior is unchanged.
+- OwnYourFrame declares a normal `LAUNCHER` activity. Exiting OwnYourFrame, or pressing Home, returns to Frameo.
+- OwnYourFrame does not auto-start its slideshow at boot or bring itself to the foreground; the owner opens it when wanted.
+- A touchscreen way to open OwnYourFrame without a PC must be confirmed on this firmware (for example via Android Settings app info, or a launch shortcut reachable from Frameo). ADB launch is the development fallback.
+- Frameo writes to the microSD card and can display photos from external storage. Verify that Frameo does not move, rename or delete files at the card root, and note whether Frameo also shows OwnYourFrame's photos.
+- Test interactions: Frameo returning itself to the foreground while OwnYourFrame is displayed, and Frameo's sleep schedule versus OwnYourFrame keeping the screen on.
 
 ### SD-card root storage
 
-- All photos live directly at the root of the microSD card. OwnFrame creates no folders and does not read subfolders.
-- Android creates standard media folders (`DCIM`, `Pictures`, etc.) on mount, and Windows/formatters can add `System Volume Information` and `autorun.*`. OwnFrame ignores all directories and any non-image, hidden (`.`-prefixed) or macOS metadata (`._*`) files.
+- All photos live directly at the root of the microSD card. OwnYourFrame creates no folders and does not read subfolders.
+- Android creates standard media folders (`DCIM`, `Pictures`, etc.) on mount, and Windows/formatters can add `System Volume Information` and `autorun.*`. OwnYourFrame ignores all directories and any non-image, hidden (`.`-prefixed) or macOS metadata (`._*`) files.
 - Discover the removable volume at runtime (`StorageManager.getStorageVolumes()`, removable volume, `getDirectory()` on API 30). Do not hardcode `/storage/1D02-2653`; another card or a reformat changes the volume ID.
-- OwnFrame needs read and write access to the card root:
+- OwnYourFrame needs read and write access to the card root:
   - Preferred: Storage Access Framework (`ACTION_OPEN_DOCUMENT_TREE`) on the card root with persisted read/write URI permission. Android 11 can refuse tree access to the root of an SD card volume it considers reliable; verify on this device with DocumentsUI.
   - Fallback if root selection is refused: **All files access** (`MANAGE_EXTERNAL_STORAGE`), granted by the owner in Settings > Apps > Special app access > All files access, or with `adb shell appops set <package> MANAGE_EXTERNAL_STORAGE allow`.
 - FAT32 limits a directory to 65,536 entries, and each long file name uses several entries (one per 13 characters, plus one). A single root directory therefore holds roughly 10,000–20,000 photos depending on name length. Keep uploaded names short, show the photo count and free space in settings, and refuse uploads when the root directory is full.
@@ -134,7 +134,7 @@ Application name: **OwnFrame** (chosen by the owner; availability/trademark chec
 
 ### Local network web server
 
-A small HTTP server built into OwnFrame lets the owner manage the frame's photos (view, upload and delete) from a phone or PC browser on the same local network.
+A small HTTP server built into OwnYourFrame lets the owner manage the frame's photos (view, upload and delete) from a phone or PC browser on the same local network.
 
 **Local network only**
 
@@ -142,12 +142,12 @@ A small HTTP server built into OwnFrame lets the owner manage the frame's photos
 - Accept a connection only if the client address is in the same subnet as the frame's Wi-Fi interface (from Android `LinkProperties`). Reject every other source, including public addresses that could arrive through a router port forward.
 - No UPnP/NAT-PMP port mapping, tunnels, relays or cloud connectivity. The app makes no outbound connections.
 - Run only while Wi-Fi is connected; stop listening when Wi-Fi disconnects.
-- The server can be turned on and off from OwnFrame's settings. Settings show the address to open, e.g. `http://192.168.1.50:8080`.
+- The server can be turned on and off from OwnYourFrame's settings. Settings show the address to open, e.g. `http://192.168.1.50:8080`.
 
 **Credentials**
 
 - One account: a username and a password. There is no default username or password; the web server stays off until both are set.
-- Username and password are set, changed and reset **only from OwnFrame's settings on the frame's touchscreen**, never through the web interface:
+- Username and password are set, changed and reset **only from OwnYourFrame's settings on the frame's touchscreen**, never through the web interface:
   - **Set**: first-time setup asks for a username and a password (entered twice to confirm, with a show/hide toggle).
   - **Change**: edit the username, the password, or both.
   - **Reset**: if the password is forgotten, enter a new username and password on the frame without needing the old password. Physical access to the frame is the trust anchor for recovery.
@@ -162,7 +162,7 @@ A small HTTP server built into OwnFrame lets the owner manage the frame's photos
 **Web interface (phone and PC)**
 
 - Plain HTML page, no external scripts, fonts or CDNs. Responsive layout that works equally well in phone browsers (touch, small screens) and PC browsers (mouse, large screens).
-- Gallery of the photos at the card root with small thumbnails, file name and date, paginated for large collections. Thumbnails are generated on the frame at low resolution and cached in OwnFrame's private cache, never written to the card.
+- Gallery of the photos at the card root with small thumbnails, file name and date, paginated for large collections. Thumbnails are generated on the frame at low resolution and cached in OwnYourFrame's private cache, never written to the card.
 - Upload: select multiple photos with the browser file picker (the phone's gallery or camera roll, or files on a PC), plus drag-and-drop on PC, with progress and a per-file result.
 - Delete: select one or more photos and delete them after an explicit confirmation. Deletion is permanent (the card has no recycle bin). The slideshow skips deleted photos immediately.
 
@@ -183,13 +183,13 @@ A small HTTP server built into OwnFrame lets the owner manage the frame's photos
 **Runtime**
 
 - Run the server in a foreground service with a persistent notification, so the web interface works while Frameo is on screen.
-- Optionally start the service at boot (`RECEIVE_BOOT_COMPLETED`) without opening OwnFrame's UI or taking the foreground from Frameo. Verify on this firmware.
+- Optionally start the service at boot (`RECEIVE_BOOT_COMPLETED`) without opening OwnYourFrame's UI or taking the foreground from Frameo. Verify on this firmware.
 - Keep memory low: stream uploads to the card instead of buffering whole files in RAM (see [Memory budget](#memory-budget)).
 - Prefer a small self-written HTTP handler, or a single small, audited, well-known embedded server library if needed.
 
 ### Memory budget
 
-The frame has 1 GB of RAM (991,252 KiB total). Android itself uses about 500 MB, and the remaining ~420 MB (measured `MemAvailable`: 429,264 KiB) is shared by Frameo, which keeps running, OwnFrame and system services. When memory runs short, Android's low-memory killer stops background processes, which can include Frameo or OwnFrame's web server. OwnFrame is designed to use as little memory as possible.
+The frame has 1 GB of RAM (991,252 KiB total). Android itself uses about 500 MB, and the remaining ~420 MB (measured `MemAvailable`: 429,264 KiB) is shared by Frameo, which keeps running, OwnYourFrame and system services. When memory runs short, Android's low-memory killer stops background processes, which can include Frameo or OwnYourFrame's web server. OwnYourFrame is designed to use as little memory as possible.
 
 **Targets** (measured with `adb shell dumpsys meminfo <package>` as total PSS):
 
@@ -252,15 +252,15 @@ Start with the least invasive approach:
 3. Build or test a compatible slideshow APK.
 4. Install the APK **alongside the existing Frameo app**. Frameo stays enabled and remains the default Home launcher.
 5. Launch and test the slideshow and web interface manually, including SD-card removal and reboot behavior.
-6. Confirm Frameo still works normally with OwnFrame installed, including after a reboot.
-7. Keep a documented rollback procedure (uninstalling OwnFrame).
+6. Confirm Frameo still works normally with OwnYourFrame installed, including after a reboot.
+7. Keep a documented rollback procedure (uninstalling OwnYourFrame).
 
 **Recovery is a release requirement:** the device must always be recoverable if something goes wrong. Two independent recovery paths are kept at all times:
 
 - **USB ADB** stays enabled permanently, with the trusted PC authorized. It is never disabled.
-- **Local touchscreen access**: Frameo remains the Home launcher, and OwnFrame exposes Android Settings locally, without a PC.
+- **Local touchscreen access**: Frameo remains the Home launcher, and OwnYourFrame exposes Android Settings locally, without a PC.
 
-OwnFrame never changes ADB, USB debugging, Developer Options or the default launcher.
+OwnYourFrame never changes ADB, USB debugging, Developer Options or the default launcher.
 
 Do not root, unlock the bootloader, flash firmware, install Magisk, disable OTA updates, or run a generic debloat script just to implement an SD-card slideshow.
 
@@ -431,7 +431,7 @@ Actual successful formatting parameters:
 | New filesystem volume ID | `1D02-2653` |
 | Windows drive at time of formatting | `K:` (may change) |
 
-Rufus reported `Format completed.` and successfully remounted the FAT32 volume. Its warnings concerning a Bitdefender VHD were unrelated to the SD card. The formatter created `autorun.inf` and `autorun.ico`; neither is needed by OwnFrame. A 128 GB FAT32 card is now proven to mount on this unit; sustained read/write tests across its entire capacity have not been performed.
+Rufus reported `Format completed.` and successfully remounted the FAT32 volume. Its warnings concerning a Bitdefender VHD were unrelated to the SD card. The formatter created `autorun.inf` and `autorun.ico`; neither is needed by OwnYourFrame. A 128 GB FAT32 card is now proven to mount on this unit; sustained read/write tests across its entire capacity have not been performed.
 
 #### Successful mounting in the frame
 
@@ -466,7 +466,7 @@ drwxrwx--- 2 root media_rw 32768 2026-12-29 21:24 System Volume Information
 
 Android commonly creates media directories when a volume is first mounted. This listing doesn't establish which app created each directory, and does not by itself establish that ordinary third-party apps can read arbitrary files under Android 11's storage restrictions.
 
-**Development implications:** Use the Storage Access Framework to select a dedicated photo folder (e.g. `Pictures/OwnFrame`) and persist read-only access. The current mount path is `/storage/1D02-2653`, but do not hardcode this volume ID, as another card or reformat changes it. Store URI permissions, detect unavailable volumes, handle card replacement and folder re-selection, and display a helpful compatibility message if the user inserts an unmountable card. Do not copy or alter original photos by default. Test the actual folder picker and image display from an installed app before declaring OwnFrame's storage implementation complete.
+**Development implications:** Use the Storage Access Framework to select a dedicated photo folder (e.g. `Pictures/OwnYourFrame`) and persist read-only access. The current mount path is `/storage/1D02-2653`, but do not hardcode this volume ID, as another card or reformat changes it. Store URI permissions, detect unavailable volumes, handle card replacement and folder re-selection, and display a helpful compatibility message if the user inserts an unmountable card. Do not copy or alter original photos by default. Test the actual folder picker and image display from an installed app before declaring OwnYourFrame's storage implementation complete.
 
 ### Reported microphone and camera features
 
@@ -548,7 +548,7 @@ Native Android Settings was opened successfully:
 .\adb.exe shell am start -a android.settings.SETTINGS
 ```
 
-The direct Developer Options intent produced a very brief screen that closed immediately; its precise behavior is not yet resolved. Developer Options could nevertheless be seen through the Settings UI. A direct intent that launches successfully from ADB is not proof that the same action will remain accessible from OwnFrame; test the maintenance menu on the device.
+The direct Developer Options intent produced a very brief screen that closed immediately; its precise behavior is not yet resolved. Developer Options could nevertheless be seen through the Settings UI. A direct intent that launches successfully from ADB is not proof that the same action will remain accessible from OwnYourFrame; test the maintenance menu on the device.
 
 ```powershell
 .\adb.exe shell am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS
@@ -592,7 +592,7 @@ Frameo is the only identified full Home launcher; the negative-priority Android 
 
 **Observed result:** Frameo automatically started again. It has not been persistently disabled, removed or replaced. Force-stop is not equivalent to disabling the package.
 
-OwnFrame does not declare a Home launcher activity; Frameo stays the default Home app. OwnFrame declares a normal `LAUNCHER` activity for opening it and for ADB testing. Do not override the default launcher or disable Frameo.
+OwnYourFrame does not declare a Home launcher activity; Frameo stays the default Home app. OwnYourFrame declares a normal `LAUNCHER` activity for opening it and for ADB testing. Do not override the default launcher or disable Frameo.
 
 ### Recovery and lockout prevention
 
@@ -608,14 +608,12 @@ OwnFrame does not declare a Home launcher activity; Frameo stays the default Hom
 
 ## 8. Example APK installation and rollback
 
-Once an APK has been built and the real package name is known:
+Once an APK has been built:
 
 ```powershell
-.\adb.exe install .\OwnFrame.apk
-.\adb.exe shell am start -n io.github.yourusername.ownframe/.MainActivity
+.\adb.exe install .\OwnYourFrame.apk
+.\adb.exe shell am start -n io.github.alexmuraru27.ownyourframe/.slideshow.SlideshowActivity
 ```
-
-The package and activity names above are **placeholders**. Replace them with actual identifiers from the app project.
 
 To return to Frameo, if installed under the expected package name:
 
@@ -626,10 +624,10 @@ To return to Frameo, if installed under the expected package name:
 To remove the custom app:
 
 ```powershell
-.\adb.exe uninstall io.github.yourusername.ownframe
+.\adb.exe uninstall io.github.alexmuraru27.ownyourframe
 ```
 
-Frameo stays installed and enabled throughout; uninstalling OwnFrame leaves the frame exactly as Frameo configured it. Photos at the card root remain on the card.
+Frameo stays installed and enabled throughout; uninstalling OwnYourFrame leaves the frame exactly as Frameo configured it. Photos at the card root remain on the card.
 
 ## 9. Alternative projects and references
 
@@ -652,11 +650,11 @@ Frameo stays installed and enabled throughout; uninstalling OwnFrame leaves the 
 - [x] Verify native Android Settings opens via ADB and investigate available Home activities.
 - [x] Confirm Frameo restarts automatically after force-stop.
 - [ ] Implement and test touchscreen maintenance menu without a PC or ADB.
-- [ ] Verify Frameo remains the default Home launcher and fully functional with OwnFrame installed, including after a reboot.
-- [ ] Confirm a touchscreen way to open OwnFrame while Frameo is the Home launcher.
+- [ ] Verify Frameo remains the default Home launcher and fully functional with OwnYourFrame installed, including after a reboot.
+- [ ] Confirm a touchscreen way to open OwnYourFrame while Frameo is the Home launcher.
 - [x] Diagnose the 128 GB microSD card: detected by Android but exFAT unsupported.
 - [x] Format as FAT32 and confirm Android mounts the card and the ADB shell can list the root directory.
-- [ ] Verify OwnFrame read/write access to the card root (Storage Access Framework root selection, or All files access) and direct reading of JPEG/PNG files.
+- [ ] Verify OwnYourFrame read/write access to the card root (Storage Access Framework root selection, or All files access) and direct reading of JPEG/PNG files.
 - [ ] Investigate physical microphone/camera presence and audio routing if desired.
 - [ ] Optionally check factory root availability (not required for initial app).
 - [ ] Test an existing local-only slideshow app or build a minimal test APK.
@@ -669,11 +667,11 @@ Frameo stays installed and enabled throughout; uninstalling OwnFrame leaves the 
 - [ ] Verify Frameo leaves photos at the card root untouched.
 - [ ] Build and test the custom application alongside Frameo.
 - [ ] Validate permissions, orientation, power cycling and card removal.
-- [ ] Verify the [memory budget](#memory-budget) targets with `dumpsys meminfo`, including a 24-hour soak test, and confirm Frameo keeps running alongside OwnFrame.
-- [ ] Document how to open OwnFrame from the touchscreen and how to uninstall it.
+- [ ] Verify the [memory budget](#memory-budget) targets with `dumpsys meminfo`, including a 24-hour soak test, and confirm Frameo keeps running alongside OwnYourFrame.
+- [ ] Document how to open OwnYourFrame from the touchscreen and how to uninstall it.
 - [ ] Verify USB ADB access and the local Settings path both still work in the final configuration, including after a reboot.
 
-**Definition of done:** Frameo remains installed and fully functional. OwnFrame can be opened from the frame to show a slideshow of photos stored directly at the root of the microSD card, with no phone app or cloud account, and without an Internet connection. From a phone or PC browser on the same local network, an authenticated user can view, upload and delete photos on the card; the web server is unreachable from other networks. The app source is inspectable, and its installation and recovery steps are documented.
+**Definition of done:** Frameo remains installed and fully functional. OwnYourFrame can be opened from the frame to show a slideshow of photos stored directly at the root of the microSD card, with no phone app or cloud account, and without an Internet connection. From a phone or PC browser on the same local network, an authenticated user can view, upload and delete photos on the card; the web server is unreachable from other networks. The app source is inspectable, and its installation and recovery steps are documented.
 
 ## Appendix A — Diagnostic output (2026-12-29)
 
@@ -752,7 +750,7 @@ tmpfs                 484M     0  484M   0% /data_mirror
 /dev/fuse              25G  626M   24G   3% /storage/emulated
 ```
 
-The system partitions are reported near 100% allocated; this does not mean the user-data filesystem is full. The system partitions should not be modified for OwnFrame.
+The system partitions are reported near 100% allocated; this does not mean the user-data filesystem is full. The system partitions should not be modified for OwnYourFrame.
 
 ### Installed packages (pm list packages)
 

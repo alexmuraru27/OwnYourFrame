@@ -68,17 +68,17 @@
 
         <Button
             android:id="@+id/pause_button"
-            style="@style/OwnFrame.OverlayButton"
+            style="@style/OwnYourFrame.OverlayButton"
             android:text="@string/slideshow_pause" />
 
         <Button
             android:id="@+id/settings_button"
-            style="@style/OwnFrame.OverlayButton"
+            style="@style/OwnYourFrame.OverlayButton"
             android:text="@string/slideshow_settings" />
 
         <Button
             android:id="@+id/exit_button"
-            style="@style/OwnFrame.OverlayButton"
+            style="@style/OwnYourFrame.OverlayButton"
             android:text="@string/slideshow_exit" />
     </LinearLayout>
 </FrameLayout>

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OwnFrame"
+rootProject.name = "OwnYourFrame"
 include(":app")

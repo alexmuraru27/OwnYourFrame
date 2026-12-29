@@ -3,7 +3,7 @@
     Blocks (or restores) camera and microphone access for every app on the frame, using Android app-ops over USB ADB.
 
 .DESCRIPTION
-    Android 11 has no system-wide camera/microphone switch and OwnFrame cannot block other apps by itself.
+    Android 11 has no system-wide camera/microphone switch and OwnYourFrame cannot block other apps by itself.
     This script sets the CAMERA and RECORD_AUDIO app-ops to "ignore" for every installed package: apps that try to
     record get silence and cannot open a camera. Nothing is uninstalled or disabled, Frameo keeps working, and ADB is
     never touched. App-op settings survive reboots. Apps installed later are not covered: run the script again after
