@@ -37,7 +37,7 @@ enum class WidgetVariant(
     {
         fun from(id: String): WidgetVariant
         {
-            return values().firstOrNull { it.id == id } ?: CARD
+            return values().firstOrNull { it.id == id } ?: CLASSIC
         }
     }
 }

@@ -19,7 +19,7 @@ class WidgetsTest
     fun parsesCitySearchWithAndWithoutRegion()
     {
         val json = """{"results":[
-            {"name":"Bucharest","latitude":44.43,"longitude":26.10,"country":"Romania","admin1":"Bucuresti"},
+            {"name":"Bucharest","latitude":44.43,"longitude":26.10,"country":"Romania","admin1":"Bucuresti","timezone":"Europe/Bucharest"},
             {"name":"Monaco","latitude":43.73,"longitude":7.42,"country":"Monaco"},
             {"name":"Bucharest","latitude":44.43,"longitude":26.10,"country":"Romania","admin1":"Bucharest"}
         ]}"""
@@ -27,7 +27,9 @@ class WidgetsTest
         assertEquals(3, places.size)
         assertEquals("Bucharest, Bucuresti, Romania", places[0].label)
         assertEquals(26.10, places[0].longitude, 0.001)
+        assertEquals("Europe/Bucharest", places[0].timeZone)
         assertEquals("Monaco, Monaco", places[1].label)
+        assertEquals("", places[1].timeZone)
         assertEquals("Bucharest, Romania", places[2].label)
     }
 

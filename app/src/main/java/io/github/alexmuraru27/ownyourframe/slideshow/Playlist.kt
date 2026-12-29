@@ -1,5 +1,7 @@
 package io.github.alexmuraru27.ownyourframe.slideshow
 
+import kotlin.random.Random
+
 /** Playback order over photo names. Keeps its position when the library changes underneath it. */
 class Playlist
 {
@@ -60,7 +62,7 @@ class Playlist
     {
         if (random)
         {
-            return sortedNames.shuffled()
+            return PhotoShuffle.spread(sortedNames, Random.Default)
         }
         return sortedNames
     }

@@ -86,8 +86,13 @@ $quotedUser = "'" + $WebUser.Replace("'", "'\''") + "'"
 $quotedPassword = "'" + $WebPassword.Replace("'", "'\''") + "'"
 $since = (& $Adb shell "date '+%m-%d %H:%M:%S.000'").Trim()
 & $Adb shell "am broadcast -n $package/.web.ProvisionReceiver --es username $quotedUser --es password $quotedPassword" | Out-Null
-Start-Sleep -Seconds 3
-$result = (& $Adb shell "logcat -d -T '$since' -s OwnYourFrame:I 2>/dev/null | tail -n 1") -join ' '
+# The app may still be starting after the update; wait up to 15 s for its answer in the log.
+$result = ''
+for ($attempt = 0; $attempt -lt 15 -and $result -notmatch 'web login|Web login'; $attempt++)
+{
+    Start-Sleep -Seconds 1
+    $result = (& $Adb shell "logcat -d -T '$since' -s OwnYourFrame:I 2>/dev/null | grep -i 'web login' | tail -n 1") -join ' '
+}
 
 Write-Output 'Making OwnYourFrame the Home app (opens at boot, restarts if it stops)...'
 $homeResult = (& $Adb shell cmd package set-home-activity "$package/.slideshow.SlideshowActivity") -join ' '

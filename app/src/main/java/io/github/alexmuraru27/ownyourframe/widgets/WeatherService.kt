@@ -8,6 +8,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.TimeZone
 import java.util.concurrent.Executors
 
 /**
@@ -18,7 +19,7 @@ class WeatherService(private val cache: SharedPreferences)
 {
     class Reading(val temperature: Double, val weatherCode: Int, val fahrenheit: Boolean, val fetchedAt: Long)
 
-    class Place(val label: String, val latitude: Double, val longitude: Double)
+    class Place(val label: String, val latitude: Double, val longitude: Double, val timeZone: String)
 
     private val network = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -42,39 +43,34 @@ class WeatherService(private val cache: SharedPreferences)
         return Reading(temperature, cache.getInt(KEY_CODE, 0), settings.weatherFahrenheit, fetchedAt)
     }
 
-    /** Fetches a new reading in the background when the cached one is missing or older than [MAX_AGE_MILLIS]. */
+    /**
+     * Fetches a new reading in the background when the cached one is missing or older than [MAX_AGE_MILLIS]. Without
+     * a chosen location, the city of the frame's time zone is looked up and saved first.
+     */
     fun refreshIfStale(settings: AppSettings, onUpdated: () -> Unit)
     {
-        if (!settings.weatherEnabled || settings.weatherPlace.isEmpty() || fetching)
+        if (!settings.weatherEnabled || fetching)
         {
             return
         }
-        val key = requestKey(settings)
         val age = System.currentTimeMillis() - cache.getLong(KEY_FETCHED_AT, 0L)
-        if (cache.getString(KEY_FOR, null) == key && age < MAX_AGE_MILLIS)
+        val upToDate = cache.getString(KEY_FOR, null) == requestKey(settings) && age < MAX_AGE_MILLIS
+        if (settings.weatherPlace.isNotEmpty() && upToDate)
         {
             return
         }
         fetching = true
-        val latitude = settings.weatherLatitude
-        val longitude = settings.weatherLongitude
-        val fahrenheit = settings.weatherFahrenheit
         network.execute {
             try
             {
-                var url = "https://api.open-meteo.com/v1/forecast?latitude=$latitude&longitude=$longitude" +
-                    "&current=temperature_2m,weather_code&timezone=auto"
-                if (fahrenheit)
+                if (settings.weatherPlace.isEmpty())
                 {
-                    url += "&temperature_unit=fahrenheit"
+                    val place = placeForTimeZone(TimeZone.getDefault().id) ?: return@execute
+                    settings.weatherPlace = place.label
+                    settings.weatherLatitude = place.latitude
+                    settings.weatherLongitude = place.longitude
                 }
-                val parsed = parseCurrent(get(url))
-                cache.edit()
-                    .putString(KEY_FOR, key)
-                    .putString(KEY_TEMPERATURE, parsed.first.toString())
-                    .putInt(KEY_CODE, parsed.second)
-                    .putLong(KEY_FETCHED_AT, System.currentTimeMillis())
-                    .apply()
+                fetchCurrent(settings)
                 mainHandler.post(onUpdated)
             }
             catch (e: Exception)
@@ -94,8 +90,7 @@ class WeatherService(private val cache: SharedPreferences)
         network.execute {
             val places = try
             {
-                val name = URLEncoder.encode(query, "UTF-8")
-                parseSearch(get("https://geocoding-api.open-meteo.com/v1/search?name=$name&count=8&language=en&format=json"))
+                parseSearch(get(searchUrl(query)))
             }
             catch (e: Exception)
             {
@@ -103,6 +98,46 @@ class WeatherService(private val cache: SharedPreferences)
             }
             mainHandler.post { onResult(places) }
         }
+    }
+
+    /** Runs on the network thread. */
+    private fun fetchCurrent(settings: AppSettings)
+    {
+        val key = requestKey(settings)
+        var url = "https://api.open-meteo.com/v1/forecast?latitude=${settings.weatherLatitude}" +
+            "&longitude=${settings.weatherLongitude}&current=temperature_2m,weather_code&timezone=auto"
+        if (settings.weatherFahrenheit)
+        {
+            url += "&temperature_unit=fahrenheit"
+        }
+        val parsed = parseCurrent(get(url))
+        cache.edit()
+            .putString(KEY_FOR, key)
+            .putString(KEY_TEMPERATURE, parsed.first.toString())
+            .putInt(KEY_CODE, parsed.second)
+            .putLong(KEY_FETCHED_AT, System.currentTimeMillis())
+            .apply()
+    }
+
+    /**
+     * Runs on the network thread. The frame cannot geolocate (no GPS, no network location), so the default location
+     * is the city its time zone is named after: Europe/Athens gives Athens.
+     */
+    private fun placeForTimeZone(zone: String): Place?
+    {
+        if (!zone.contains('/'))
+        {
+            return null
+        }
+        val city = zone.substringAfterLast('/').replace('_', ' ')
+        val places = parseSearch(get(searchUrl(city)))
+        return places.firstOrNull { it.timeZone == zone } ?: places.firstOrNull()
+    }
+
+    private fun searchUrl(query: String): String
+    {
+        val name = URLEncoder.encode(query, "UTF-8")
+        return "https://geocoding-api.open-meteo.com/v1/search?name=$name&count=8&language=en&format=json"
     }
 
     private fun requestKey(settings: AppSettings): String
@@ -167,7 +202,7 @@ class WeatherService(private val cache: SharedPreferences)
                 {
                     parts.add(country)
                 }
-                places.add(Place(parts.joinToString(", "), item.getDouble("latitude"), item.getDouble("longitude")))
+                places.add(Place(parts.joinToString(", "), item.getDouble("latitude"), item.getDouble("longitude"), item.optString("timezone")))
             }
             return places
         }

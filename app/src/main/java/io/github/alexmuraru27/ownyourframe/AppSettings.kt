@@ -9,7 +9,7 @@ class AppSettings(private val prefs: SharedPreferences)
         set(value) = prefs.edit().putInt(KEY_INTERVAL, value).apply()
 
     var randomOrder: Boolean
-        get() = prefs.getBoolean(KEY_RANDOM, false)
+        get() = prefs.getBoolean(KEY_RANDOM, true)
         set(value) = prefs.edit().putBoolean(KEY_RANDOM, value).apply()
 
     /** A single photo may be zoomed to fill the screen when that crops little of it. */
@@ -45,7 +45,7 @@ class AppSettings(private val prefs: SharedPreferences)
         set(value) = prefs.edit().putInt(KEY_WAKE_AT, value).apply()
 
     var widgetEnabled: Boolean
-        get() = prefs.getBoolean(KEY_WIDGET_ENABLED, false)
+        get() = prefs.getBoolean(KEY_WIDGET_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_WIDGET_ENABLED, value).apply()
 
     var widgetVariant: String
@@ -76,7 +76,7 @@ class AppSettings(private val prefs: SharedPreferences)
         set(value) = prefs.edit().putFloat(KEY_WIDGET_Y, value).apply()
 
     var weatherEnabled: Boolean
-        get() = prefs.getBoolean(KEY_WEATHER_ENABLED, false)
+        get() = prefs.getBoolean(KEY_WEATHER_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_WEATHER_ENABLED, value).apply()
 
     var weatherPlace: String
@@ -112,7 +112,7 @@ class AppSettings(private val prefs: SharedPreferences)
         private const val KEY_SLEEP_ENABLED = "sleep_enabled"
         private const val KEY_SLEEP_AT = "sleep_at_minute"
         private const val KEY_WAKE_AT = "wake_at_minute"
-        private const val DEFAULT_WIDGET_VARIANT = "card"
+        private const val DEFAULT_WIDGET_VARIANT = "classic"
         private const val KEY_WIDGET_ENABLED = "widget_enabled"
         private const val KEY_WIDGET_VARIANT = "widget_variant"
         private const val KEY_WIDGET_DATE = "widget_show_date"
