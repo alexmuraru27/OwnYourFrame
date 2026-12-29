@@ -2,6 +2,7 @@ package io.github.alexmuraru27.ownyourframe.slideshow
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.Network
@@ -27,6 +28,8 @@ import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import io.github.alexmuraru27.ownyourframe.widgets.FrameWidgetView
 import io.github.alexmuraru27.ownyourframe.widgets.WeatherService
 import io.github.alexmuraru27.ownyourframe.widgets.WidgetPlacement
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -68,6 +71,10 @@ class SlideshowActivity : Activity()
     private var generation = 0
     private val history = ArrayList<Slide>()
     private var historyIndex = -1
+    private var orientation = Configuration.ORIENTATION_UNDEFINED
+
+    /** Photo shapes by name, so the look-ahead does not re-read the same headers for every slide. */
+    private val aspectCache = ConcurrentHashMap<String, Float>()
 
     private val advanceRunnable = Runnable { show(Direction.NEXT, MAX_SKIPPED_PHOTOS) }
     private val reloadRunnable = Runnable { reload() }
@@ -127,12 +134,33 @@ class SlideshowActivity : Activity()
             gestures.onTouchEvent(event)
         }
         widget = findViewById(R.id.widget)
-        // The clock and weather text change the widget's size; keep it inside the screen at its chosen spot.
-        widget.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        // The clock and weather text change the widget's size, and turning the frame changes the screen's;
+        // either way the widget is put back at its chosen spot, inside the screen.
+        val keepWidgetPlaced = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             if (!draggingWidget)
             {
                 WidgetPlacement.place(widget, root, app.settings.widgetX, app.settings.widgetY)
             }
+        }
+        widget.addOnLayoutChangeListener(keepWidgetPlaced)
+        root.addOnLayoutChangeListener(keepWidgetPlaced)
+        orientation = resources.configuration.orientation
+    }
+
+    /** The frame was turned between lying and standing: slides laid out for the old shape are dropped. */
+    override fun onConfigurationChanged(newConfig: Configuration)
+    {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.orientation == orientation)
+        {
+            return
+        }
+        orientation = newConfig.orientation
+        history.clear()
+        historyIndex = -1
+        if (started)
+        {
+            show(Direction.NEXT, MAX_SKIPPED_PHOTOS)
         }
     }
 
@@ -304,6 +332,8 @@ class SlideshowActivity : Activity()
         {
             playlist.sync(snapshot.names, app.settings.randomOrder)
             playlistVersion = snapshot.version
+            // A deleted name may later be reused by a different upload.
+            aspectCache.keys.retainAll(snapshot.names.toSet())
         }
 
         if (direction == Direction.PREVIOUS)
@@ -324,7 +354,7 @@ class SlideshowActivity : Activity()
             return
         }
 
-        val candidates = playlist.peek(photosPerSlideLimit())
+        val candidates = playlist.peek(LOOKAHEAD_PHOTOS)
         if (candidates.isEmpty())
         {
             reload()
@@ -342,52 +372,59 @@ class SlideshowActivity : Activity()
         return app.settings.maxPhotosPerSlide.coerceIn(AppSettings.MIN_COLLAGE_PHOTOS, Collages.MAX_PHOTOS)
     }
 
+    /** Width / height as displayed (EXIF rotation applied), or null if the file cannot be read. */
+    private fun shapeOf(file: File): Float?
+    {
+        val size = PhotoShape.displayedSize(file) ?: return null
+        return size.width.toFloat() / size.height
+    }
+
     /** Picks a layout for the next photos, renders it off the main thread, then shows it. */
     private fun buildNewSlide(candidates: List<String>, attemptsLeft: Int)
     {
         generation++
         val token = generation
         val bounds = windowManager.currentWindowMetrics.bounds
-        val preferredCount = Collages.preferredCount(Random.Default, photosPerSlideLimit())
+        val maxCount = photosPerSlideLimit()
         val allowFill = app.settings.fillScreen
         decoder?.execute {
             val names = ArrayList<String>()
             val aspects = ArrayList<Float>()
-            val positions = ArrayList<Int>()
-            for ((position, name) in candidates.withIndex())
+            for (name in candidates)
             {
                 val file = app.library.fileFor(name) ?: continue
-                val size = PhotoShape.displayedSize(file) ?: continue
+                val aspect = aspectCache[name] ?: shapeOf(file) ?: continue
+                aspectCache[name] = aspect
                 names.add(name)
-                aspects.add(size.width.toFloat() / size.height)
-                positions.add(position)
+                aspects.add(aspect)
             }
 
             var slide: Slide? = null
             var bitmap: Bitmap? = null
-            // Deleted or unreadable photos at the front of the list are consumed and skipped.
-            var consumed = candidates.size
+            // Deleted or unreadable photos are consumed too, so they never block the slideshow.
+            val consumed = HashSet(candidates.filter { it !in names })
             if (names.isNotEmpty())
             {
                 val screenAspect = bounds.width().toFloat() / bounds.height()
-                val choice = Collages.choose(aspects, screenAspect, preferredCount, allowFill, Random.Default)
-                val used = choice.template.cells.size
-                slide = Slide(names.subList(0, used).toList(), choice)
+                val choice = Collages.choose(aspects, screenAspect, maxCount, allowFill, Random.Default)
+                // The slide keeps only its own photos, listed in cell order.
+                val slideNames = choice.photoForCell.map { names[it] }
+                slide = Slide(slideNames, Collages.Choice(choice.template, IntArray(slideNames.size) { it }))
                 bitmap = render(slide, bounds.width(), bounds.height())
-                consumed = positions[used - 1] + 1
+                consumed.addAll(slideNames)
             }
             handler.post { onNewSlide(token, slide, bitmap, consumed, attemptsLeft) }
         }
     }
 
-    private fun onNewSlide(token: Int, slide: Slide?, bitmap: Bitmap?, consumed: Int, attemptsLeft: Int)
+    private fun onNewSlide(token: Int, slide: Slide?, bitmap: Bitmap?, consumed: Set<String>, attemptsLeft: Int)
     {
         if (!started || token != generation)
         {
             bitmap?.recycle()
             return
         }
-        playlist.advance(consumed)
+        playlist.take(consumed)
         if (slide == null || bitmap == null)
         {
             // Never loop forever over a card full of unreadable files.
@@ -584,6 +621,8 @@ class SlideshowActivity : Activity()
     companion object
     {
         private const val MAX_SKIPPED_PHOTOS = 20
+        /** How many upcoming photos are considered for a slide, so a photo can be paired with one of its shape. */
+        private const val LOOKAHEAD_PHOTOS = 8
         private const val MAX_HISTORY = 30
         private const val PROBLEM_RECHECK_MILLIS = 30_000L
         private const val OVERLAY_TIMEOUT_MILLIS = 10_000L

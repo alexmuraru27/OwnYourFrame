@@ -5,9 +5,9 @@ import kotlin.math.min
 import kotlin.random.Random
 
 /**
- * Collage layouts for 1–5 photos and the choice of which layout fits the next photos best.
- * Cells are fractions of the screen. Photos fill their cell (centre crop); a layout is only used when no photo
- * would lose more than [MAX_CROP] of its area, so portraits land in tall cells and landscapes in wide ones.
+ * Collage layouts for 1–5 photos and the choice of what the next slide shows. Cells are fractions of the screen.
+ * Photos fill their cell (centre crop); a layout is only used when no photo would lose more than [MAX_CROP] of
+ * its area. Every layout also exists rotated by 90°, so the same rules work on a frame standing upright.
  */
 object Collages
 {
@@ -17,17 +17,31 @@ object Collages
         {
             return width / height * screenAspect
         }
+
+        fun transposed(): Cell
+        {
+            return Cell(y, x, height, width)
+        }
     }
 
     class Template(val id: String, val cells: List<Cell>)
+    {
+        fun transposed(): Template
+        {
+            return Template("$id-rotated", cells.map { it.transposed() })
+        }
+    }
 
     /** [photoForCell] maps each cell of [template] to an index in the candidate photo list. */
     class Choice(val template: Template, val photoForCell: IntArray)
 
     const val MAX_PHOTOS = 5
 
-    /** The largest share of a photo's area that may be cropped away to fill its cell. */
-    const val MAX_CROP = 0.3f
+    /** The largest share of a photo's area that may be cropped away to fill its cell or the screen. */
+    const val MAX_CROP = 0.25f
+
+    /** Chance of a 3–5 photo collage when the settings allow one; other slides show 1 or 2 photos. */
+    private const val BIG_COLLAGE_PERCENT = 25
 
     private const val THIRD = 1f / 3f
     private const val TWO_THIRDS = 2f / 3f
@@ -38,7 +52,8 @@ object Collages
     /** One photo filling the whole screen (centre-cropped, at most [MAX_CROP]). */
     val FILL = Template("fill", listOf(Cell(0f, 0f, 1f, 1f)))
 
-    val TEMPLATES = listOf(
+    /** Layouts drawn for a landscape screen; [TEMPLATES] adds their rotated versions. */
+    private val LANDSCAPE_TEMPLATES = listOf(
         Template("two-columns", listOf(Cell(0f, 0f, 0.5f, 1f), Cell(0.5f, 0f, 0.5f, 1f))),
         Template("wide-left-narrow-right", listOf(Cell(0f, 0f, 0.6f, 1f), Cell(0.6f, 0f, 0.4f, 1f))),
         Template("narrow-left-wide-right", listOf(Cell(0f, 0f, 0.4f, 1f), Cell(0.4f, 0f, 0.6f, 1f))),
@@ -95,47 +110,60 @@ object Collages
         )
     )
 
-    /** Relative chance of aiming for 1, 2, 3, 4 or 5 photos on the next slide. */
-    private val COUNT_WEIGHTS = intArrayOf(35, 30, 20, 15, 10)
-
-    /** A random photo count between 1 and [maxCount], favouring fewer photos. */
-    fun preferredCount(random: Random, maxCount: Int): Int
-    {
-        val weights = COUNT_WEIGHTS.copyOf(maxCount.coerceIn(1, MAX_PHOTOS))
-        var roll = random.nextInt(weights.sum())
-        for (index in weights.indices)
-        {
-            roll -= weights[index]
-            if (roll < 0)
-            {
-                return index + 1
-            }
-        }
-        return 1
-    }
+    val TEMPLATES = LANDSCAPE_TEMPLATES + LANDSCAPE_TEMPLATES.filter { it.id != "grid" }.map { it.transposed() }
 
     /**
-     * Chooses a layout for the first photos of [aspects] (width / height, in playlist order). Starts at
-     * [preferredCount] photos and uses fewer when no layout fits them without heavy cropping. A single photo fills the
-     * screen when [allowFill] is set and that crops at most [MAX_CROP]; otherwise it is shown whole.
+     * Chooses the next slide from [aspects] (width / height of the upcoming photos, in playlist order). The first
+     * photo is always on it; [Choice.photoForCell] points into [aspects], so later photos may be picked as partners.
+     * - Now and then (when [maxCount] allows), a collage of 3 or more of the first photos.
+     * - A photo shaped like the screen is shown alone: filling it when [allowFill] and the crop is small, else whole.
+     * - A photo shaped the other way (a portrait on a landscape screen, or the reverse) is paired with the next
+     *   photo shaped like it, side by side or stacked.
      */
-    fun choose(aspects: List<Float>, screenAspect: Float, preferredCount: Int, allowFill: Boolean, random: Random): Choice
+    fun choose(aspects: List<Float>, screenAspect: Float, maxCount: Int, allowFill: Boolean, random: Random): Choice
     {
-        var count = min(preferredCount, aspects.size)
-        while (count > 1)
+        val limit = min(maxCount, aspects.size)
+        if (limit >= 3 && random.nextInt(100) < BIG_COLLAGE_PERCENT)
         {
-            val choice = chooseFor(aspects.subList(0, count), screenAspect, random)
-            if (choice != null)
+            var count = 3 + random.nextInt(limit - 2)
+            while (count >= 3)
             {
-                return choice
+                val choice = chooseFor(IntArray(count) { it }, aspects, screenAspect, random)
+                if (choice != null)
+                {
+                    return choice
+                }
+                count--
             }
-            count--
         }
-        if (allowFill && cropFraction(aspects[0], screenAspect) <= MAX_CROP)
+
+        if (limit >= 2 && !fitsScreen(aspects[0], screenAspect))
+        {
+            for (partner in 1 until aspects.size)
+            {
+                if (fitsScreen(aspects[partner], screenAspect))
+                {
+                    continue
+                }
+                val choice = chooseFor(intArrayOf(0, partner), aspects, screenAspect, random)
+                if (choice != null)
+                {
+                    return choice
+                }
+            }
+        }
+
+        if (allowFill && fitsScreen(aspects[0], screenAspect))
         {
             return Choice(FILL, intArrayOf(0))
         }
         return Choice(SINGLE, intArrayOf(0))
+    }
+
+    /** True when the photo could fill the whole screen losing at most [MAX_CROP]: it has the screen's shape. */
+    fun fitsScreen(photoAspect: Float, screenAspect: Float): Boolean
+    {
+        return cropFraction(photoAspect, screenAspect) <= MAX_CROP
     }
 
     /** Share of a photo's area lost when it is centre-cropped to fill a cell. */
@@ -144,19 +172,21 @@ object Collages
         return 1f - min(photoAspect, cellAspect) / max(photoAspect, cellAspect)
     }
 
-    private fun chooseFor(aspects: List<Float>, screenAspect: Float, random: Random): Choice?
+    /** A random layout fitting the photos [photos] (indices into [aspects]), or null when none fits. */
+    private fun chooseFor(photos: IntArray, aspects: List<Float>, screenAspect: Float, random: Random): Choice?
     {
+        val shapes = photos.map { aspects[it] }
         val fitting = ArrayList<Choice>()
         for (template in TEMPLATES)
         {
-            if (template.cells.size != aspects.size)
+            if (template.cells.size != photos.size)
             {
                 continue
             }
-            val placement = bestPlacement(template, aspects, screenAspect)
+            val placement = bestPlacement(template, shapes, screenAspect)
             if (placement != null)
             {
-                fitting.add(Choice(template, placement))
+                fitting.add(Choice(template, IntArray(placement.size) { photos[placement[it]] }))
             }
         }
         if (fitting.isEmpty())

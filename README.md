@@ -16,11 +16,12 @@ The app requires Android 11 or newer (`minSdk 30`). Other devices may work but a
 
 ## Features
 
-- **Slideshow** of JPEG, PNG and WebP photos from the SD-card root, with crossfades, swipe navigation, shuffle and automatic collages of up to 5 photos.
-- **Web interface** on port 8080: login, gallery, upload (CRC-verified) and delete. Only clients on the frame's local subnet are accepted.
-- **Settings** on the touchscreen: Wi-Fi, web login, slideshow, brightness, sleep schedule, SD card, clock/date/weather widget, and maintenance shortcuts.
+- **Slideshow** of JPEG, PNG and WebP photos from the SD-card root, with crossfades, swipe navigation and a shuffle that keeps shots of the same moment apart.
+- **Layouts that follow the frame's position**: photos shaped like the screen fill it, the others are paired (portraits side by side on a lying frame, landscapes stacked on a standing one), and collages of 3–5 photos appear now and then.
+- **Clock, date and weather widget**, positioned by dragging it on the slideshow.
+- **Web interface** on port 8080 for phones and PCs on the local network: sign in by password or by scanning a QR code on the frame, browse, upload (checksum-verified) and delete. Clients outside the frame's local subnet are refused.
 - **Home app**: opens at boot and returns to the front if its process is restarted.
-- **Privacy**: no analytics and no outbound connections, except the optional weather widget (Open-Meteo, off by default). The install script blocks camera and microphone access for all apps.
+- **Privacy**: no accounts, no analytics. The only outside connection is the weather from Open-Meteo, which can be turned off. The install script blocks camera and microphone access for all apps.
 
 ## Build
 
@@ -52,9 +53,38 @@ Options: `-Apk <file>`, `-WebUser <name>`, `-WebPassword <password>`. **Change t
 
 ## Use
 
-- **Tap** the slideshow, then **Settings**. **Swipe** left or right to change photos.
-- **Press and hold** the clock widget, then drag it to move it.
-- **Web interface:** open the address shown in Settings → Network (for example `http://192.168.1.50:8080`) from a phone or PC on the same network.
+### On the frame
+
+| Action | Result |
+| --- | --- |
+| Swipe left / right | Next / previous slide |
+| Tap | Menu with **Settings** |
+| Press and hold the clock, then drag | Moves the clock and weather widget |
+| Turn the frame upright or flat | Layouts switch to the new shape from the next slide |
+
+**Settings** (the arrow at the top left goes back):
+
+| Page | What it does |
+| --- | --- |
+| Network | Frame address for the web interface; opens Wi-Fi settings |
+| Web server | Turns the web server on or off, sets the username and password, and shows a sign-in QR code |
+| Slideshow | Time per slide, fill the screen, shuffle, collages and their maximum size (2–5) |
+| Display | Brightness; sleep mode that turns the screen off and on at set times |
+| Widgets | Clock and weather on or off, style (Classic, Card, Compact bar, Big clock), time, date, time zone, weather city and °C / °F |
+| SD card | Card status, photo count, free space, rescan |
+| Maintenance | Opens Android Settings or Developer options; Exit to Frameo |
+| Device | Model, Android and app version, memory |
+
+The weather city defaults to the city of the frame's time zone and can be changed by searching in Settings → Widgets. Weather is hidden while the frame has no Internet connection.
+
+### From a phone or PC
+
+1. Open the address shown in Settings → Network (for example `http://192.168.1.50:8080`), or scan the QR code in Settings → Web server to sign in without a password. Each QR code works once; sessions end after 2 hours without activity, on sign-out, or when the password is changed on the frame.
+2. **Upload**: drop photos on the page or choose them (up to 50 MB each). Photos already on the frame are skipped; one progress bar shows the whole batch.
+3. **Browse**: 60 photos per page; tap a photo to view it full size.
+4. **Delete**: select photos, then delete them from the bar at the bottom.
+
+Photos are stored at the root of the SD card under their original names; a name already taken gets `-1`, `-2`, … added, so nothing is overwritten. You can also copy photos to the card from a PC.
 
 ## Uninstall
 

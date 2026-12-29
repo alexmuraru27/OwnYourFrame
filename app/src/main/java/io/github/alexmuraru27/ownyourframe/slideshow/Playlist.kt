@@ -52,10 +52,14 @@ class Playlist
         return order.subList(from, to).toList()
     }
 
-    /** Consumes [count] names returned by [peek]. */
-    fun advance(count: Int)
+    /** Consumes [names] from the upcoming photos; photos they skipped over stay next in line, in order. */
+    fun take(names: Collection<String>)
     {
-        index = minOf(order.size - 1, index + count)
+        val upcoming = order.subList(index + 1, order.size)
+        val taken = upcoming.filter { it in names }
+        val rest = upcoming.filter { it !in names }
+        order = order.subList(0, index + 1) + taken + rest
+        index += taken.size
     }
 
     private fun orderFor(sortedNames: List<String>, random: Boolean): List<String>

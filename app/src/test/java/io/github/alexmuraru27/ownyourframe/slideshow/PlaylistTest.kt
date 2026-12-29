@@ -14,7 +14,7 @@ class PlaylistTest
         val playlist = Playlist()
         playlist.reset(listOf("a.jpg", "b.jpg", "c.jpg", "d.jpg"), random = false)
         assertEquals(listOf("a.jpg", "b.jpg"), playlist.peek(2))
-        playlist.advance(2)
+        playlist.take(playlist.peek(2))
 
         playlist.sync(listOf("a.jpg", "c.jpg", "d.jpg"), random = false)
         assertEquals(listOf("c.jpg"), playlist.peek(1))
@@ -25,7 +25,7 @@ class PlaylistTest
     {
         val playlist = Playlist()
         playlist.reset(listOf("a.jpg", "b.jpg"), random = true)
-        playlist.advance(1)
+        playlist.take(playlist.peek(1))
 
         playlist.sync(listOf("a.jpg", "b.jpg", "new.jpg"), random = true)
         assertEquals(listOf("new.jpg"), playlist.peek(1))
@@ -37,8 +37,17 @@ class PlaylistTest
         val playlist = Playlist()
         playlist.reset(listOf("a.jpg", "b.jpg"), random = false)
         assertEquals(listOf("a.jpg", "b.jpg"), playlist.peek(4))
-        playlist.advance(2)
+        playlist.take(playlist.peek(2))
         assertTrue(playlist.peek(4).isEmpty())
+    }
+
+    @Test
+    fun takingALaterPhotoKeepsTheSkippedOnesNext()
+    {
+        val playlist = Playlist()
+        playlist.reset(listOf("a.jpg", "b.jpg", "c.jpg", "d.jpg"), random = false)
+        playlist.take(listOf("a.jpg", "c.jpg"))
+        assertEquals(listOf("b.jpg", "d.jpg"), playlist.peek(4))
     }
 
     @Test

@@ -85,10 +85,10 @@
     <string name="slideshow_interval">Time per slide</string>
     <string name="slideshow_random">Shuffle</string>
     <string name="slideshow_fill">Fill the screen</string>
-    <string name="slideshow_fill_hint">A single photo is zoomed to fill the frame when that crops at most 30% of it; otherwise it is shown whole.</string>
+    <string name="slideshow_fill_hint">A single photo shaped like the screen is zoomed to fill it when that crops at most 25% of it; otherwise it is shown whole.</string>
     <string name="slideshow_collages">Collages</string>
     <string name="slideshow_collage_size">Up to %1$d photos per slide</string>
-    <string name="slideshow_collages_hint">Photos are grouped by shape so portraits and landscapes each get a fitting place. No photo loses more than 30% of its area.</string>
+    <string name="slideshow_collages_hint">Photos shaped like the screen are shown on their own; the others are paired, two portraits side by side on a lying frame or two landscapes stacked on a standing one. Now and then a collage of 3 or more appears. No photo loses more than 25% of its area.</string>
 
     <string name="web_enabled">Web server enabled</string>
     <string name="web_credentials_not_set">Username and password: not set</string>
