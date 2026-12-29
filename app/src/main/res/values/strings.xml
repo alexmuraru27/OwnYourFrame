@@ -31,6 +31,20 @@
     <string name="maintenance_summary">Android Settings, Developer Options, exit to Frameo</string>
     <string name="device_summary">%1$s · Android %2$s</string>
 
+    <string name="section_display">Display</string>
+    <string name="display_brightness">Brightness</string>
+    <string name="display_brightness_grant">Allow brightness control</string>
+    <string name="display_brightness_needs_permission">OwnYourFrame needs the "Modify system settings" permission to change the brightness.</string>
+    <string name="display_sleep_enabled">Sleep mode</string>
+    <string name="display_sleep_at">Goes to sleep at</string>
+    <string name="display_wake_at">Wakes up at</string>
+    <string name="display_sleep_hint">The screen turns off at the sleep time and back on at the wake time, whichever app is showing. The power button also wakes the frame.</string>
+    <string name="display_summary_sleep_on">Brightness %1$d%% · sleeps %2$s–%3$s</string>
+    <string name="display_summary_sleep_off">Brightness %1$d%% · sleep mode off</string>
+    <string name="sleep_admin_label">OwnYourFrame sleep mode</string>
+    <string name="sleep_admin_description">Turns the screen off at the sleep time. Turn sleep mode off in OwnYourFrame to remove this permission.</string>
+    <string name="sleep_admin_explanation">Sleep mode needs this permission to turn the screen off at night. Nothing else is controlled.</string>
+
     <string name="storage_grant">Grant All files access</string>
     <string name="storage_rescan">Rescan SD card</string>
     <string name="storage_no_permission">All files access is not granted.</string>

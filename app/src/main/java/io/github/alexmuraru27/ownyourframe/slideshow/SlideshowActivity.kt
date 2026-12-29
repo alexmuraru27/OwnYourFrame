@@ -18,16 +18,17 @@ import android.widget.TextView
 import io.github.alexmuraru27.ownyourframe.Navigation
 import io.github.alexmuraru27.ownyourframe.OwnYourFrameApp
 import io.github.alexmuraru27.ownyourframe.R
-import io.github.alexmuraru27.ownyourframe.image.BitmapLoader
+import io.github.alexmuraru27.ownyourframe.image.PhotoShape
 import io.github.alexmuraru27.ownyourframe.settings.SettingsActivity
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
+import kotlin.random.Random
 
 /**
  * Fullscreen slideshow of the photos at the SD-card root.
- * Memory: at most one displayed bitmap plus one being decoded, both at screen size.
+ * Each slide shows 1–4 photos (see [Collages]). Memory: the shown slide, the one fading out and the one being\n * rendered, each one screen-sized bitmap, plus a single cell-sized photo while a collage is drawn.
  */
 class SlideshowActivity : Activity()
 {
@@ -56,6 +57,8 @@ class SlideshowActivity : Activity()
     private var paused = false
     private var started = false
     private var generation = 0
+    private val history = ArrayList<Slide>()
+    private var historyIndex = -1
 
     private val advanceRunnable = Runnable { show(Direction.NEXT, MAX_SKIPPED_PHOTOS) }
     private val reloadRunnable = Runnable { reload() }
@@ -176,49 +179,11 @@ class SlideshowActivity : Activity()
             playlistVersion = snapshot.version
         }
 
-        val name = nextName(direction)
-        if (name == null)
-        {
-            reload()
-            return
-        }
-
-        generation++
-        val token = generation
-        val bounds = windowManager.currentWindowMetrics.bounds
-        decoder?.execute {
-            val file = app.library.fileFor(name)
-            var bitmap: Bitmap? = null
-            if (file != null)
-            {
-                bitmap = BitmapLoader.decodeToFit(file, bounds.width(), bounds.height(), software = false)
-            }
-            handler.post { onDecoded(token, bitmap, direction, attemptsLeft) }
-        }
-    }
-
-    private fun nextName(direction: Direction): String?
-    {
         if (direction == Direction.PREVIOUS)
         {
-            return playlist.previous()
-        }
-        return playlist.next()
-    }
-
-    private fun onDecoded(token: Int, bitmap: Bitmap?, direction: Direction, attemptsLeft: Int)
-    {
-        if (!started || token != generation)
-        {
-            bitmap?.recycle()
-            return
-        }
-        if (bitmap == null)
-        {
-            // Deleted or unreadable photo: skip it, but never loop forever over a card full of bad files.
-            if (attemptsLeft > 0)
+            if (historyIndex > 0)
             {
-                show(direction, attemptsLeft - 1)
+                showFromHistory(historyIndex - 1, direction, attemptsLeft)
             }
             else
             {
@@ -226,7 +191,129 @@ class SlideshowActivity : Activity()
             }
             return
         }
+        if (historyIndex < history.size - 1)
+        {
+            showFromHistory(historyIndex + 1, direction, attemptsLeft)
+            return
+        }
 
+        val candidates = playlist.peek(Collages.MAX_PHOTOS)
+        if (candidates.isEmpty())
+        {
+            reload()
+            return
+        }
+        buildNewSlide(candidates, attemptsLeft)
+    }
+
+    /** Picks a layout for the next photos, renders it off the main thread, then shows it. */
+    private fun buildNewSlide(candidates: List<String>, attemptsLeft: Int)
+    {
+        generation++
+        val token = generation
+        val bounds = windowManager.currentWindowMetrics.bounds
+        val preferredCount = Collages.preferredCount(Random.Default)
+        decoder?.execute {
+            val names = ArrayList<String>()
+            val aspects = ArrayList<Float>()
+            val positions = ArrayList<Int>()
+            for ((position, name) in candidates.withIndex())
+            {
+                val file = app.library.fileFor(name) ?: continue
+                val size = PhotoShape.displayedSize(file) ?: continue
+                names.add(name)
+                aspects.add(size.width.toFloat() / size.height)
+                positions.add(position)
+            }
+
+            var slide: Slide? = null
+            var bitmap: Bitmap? = null
+            // Deleted or unreadable photos at the front of the list are consumed and skipped.
+            var consumed = candidates.size
+            if (names.isNotEmpty())
+            {
+                val screenAspect = bounds.width().toFloat() / bounds.height()
+                val choice = Collages.choose(aspects, screenAspect, preferredCount, Random.Default)
+                val used = choice.template.cells.size
+                slide = Slide(names.subList(0, used).toList(), choice)
+                bitmap = render(slide, bounds.width(), bounds.height())
+                consumed = positions[used - 1] + 1
+            }
+            handler.post { onNewSlide(token, slide, bitmap, consumed, attemptsLeft) }
+        }
+    }
+
+    private fun onNewSlide(token: Int, slide: Slide?, bitmap: Bitmap?, consumed: Int, attemptsLeft: Int)
+    {
+        if (!started || token != generation)
+        {
+            bitmap?.recycle()
+            return
+        }
+        playlist.advance(consumed)
+        if (slide == null || bitmap == null)
+        {
+            // Never loop forever over a card full of unreadable files.
+            if (attemptsLeft > 0)
+            {
+                show(Direction.NEXT, attemptsLeft - 1)
+            }
+            else
+            {
+                scheduleAdvance()
+            }
+            return
+        }
+        history.add(slide)
+        if (history.size > MAX_HISTORY)
+        {
+            history.removeAt(0)
+        }
+        historyIndex = history.size - 1
+        display(bitmap)
+    }
+
+    /** Shows an earlier slide again with exactly the same layout; skips it if its photos are gone. */
+    private fun showFromHistory(index: Int, direction: Direction, attemptsLeft: Int)
+    {
+        generation++
+        val token = generation
+        val slide = history[index]
+        val bounds = windowManager.currentWindowMetrics.bounds
+        decoder?.execute {
+            val bitmap = render(slide, bounds.width(), bounds.height())
+            handler.post {
+                if (!started || token != generation)
+                {
+                    bitmap?.recycle()
+                    return@post
+                }
+                historyIndex = index
+                if (bitmap != null)
+                {
+                    display(bitmap)
+                }
+                else if (attemptsLeft > 0)
+                {
+                    show(direction, attemptsLeft - 1)
+                }
+                else
+                {
+                    scheduleAdvance()
+                }
+            }
+        }
+    }
+
+    /** Runs on the decoder thread. Returns null if any photo of the slide can no longer be read. */
+    private fun render(slide: Slide, width: Int, height: Int): Bitmap?
+    {
+        val files = slide.names.map { app.library.fileFor(it) ?: return null }
+        return SlideRenderer.render(slide, files, width, height)
+    }
+
+    private fun display(bitmap: Bitmap)
+    {
         messageView.visibility = View.GONE
         crossfadeTo(bitmap)
         scheduleAdvance()
@@ -375,6 +462,7 @@ class SlideshowActivity : Activity()
     companion object
     {
         private const val MAX_SKIPPED_PHOTOS = 20
+        private const val MAX_HISTORY = 30
         private const val PROBLEM_RECHECK_MILLIS = 30_000L
         private const val OVERLAY_TIMEOUT_MILLIS = 10_000L
         private const val OVERLAY_ANIMATION_MILLIS = 160L

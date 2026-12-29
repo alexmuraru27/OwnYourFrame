@@ -16,12 +16,31 @@ class AppSettings(private val prefs: SharedPreferences)
         get() = prefs.getBoolean(KEY_WEB_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_WEB_ENABLED, value).apply()
 
+    var sleepEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SLEEP_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_SLEEP_ENABLED, value).apply()
+
+    /** Minutes after midnight. */
+    var sleepAtMinute: Int
+        get() = prefs.getInt(KEY_SLEEP_AT, DEFAULT_SLEEP_AT_MINUTE)
+        set(value) = prefs.edit().putInt(KEY_SLEEP_AT, value).apply()
+
+    /** Minutes after midnight. */
+    var wakeAtMinute: Int
+        get() = prefs.getInt(KEY_WAKE_AT, DEFAULT_WAKE_AT_MINUTE)
+        set(value) = prefs.edit().putInt(KEY_WAKE_AT, value).apply()
+
     companion object
     {
         val INTERVAL_CHOICES_SECONDS = intArrayOf(5, 10, 15, 30, 60, 300, 900)
         const val DEFAULT_INTERVAL_SECONDS = 15
+        private const val DEFAULT_SLEEP_AT_MINUTE = 22 * 60
+        private const val DEFAULT_WAKE_AT_MINUTE = 7 * 60
         private const val KEY_INTERVAL = "interval_seconds"
         private const val KEY_RANDOM = "random_order"
         private const val KEY_WEB_ENABLED = "web_server_enabled"
+        private const val KEY_SLEEP_ENABLED = "sleep_enabled"
+        private const val KEY_SLEEP_AT = "sleep_at_minute"
+        private const val KEY_WAKE_AT = "wake_at_minute"
     }
 }

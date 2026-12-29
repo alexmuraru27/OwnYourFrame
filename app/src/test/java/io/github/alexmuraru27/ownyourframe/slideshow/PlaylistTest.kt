@@ -1,7 +1,7 @@
 package io.github.alexmuraru27.ownyourframe.slideshow
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaylistTest
@@ -11,11 +11,11 @@ class PlaylistTest
     {
         val playlist = Playlist()
         playlist.reset(listOf("a.jpg", "b.jpg", "c.jpg", "d.jpg"), random = false)
-        assertEquals("a.jpg", playlist.next())
-        assertEquals("b.jpg", playlist.next())
+        assertEquals(listOf("a.jpg", "b.jpg"), playlist.peek(2))
+        playlist.advance(2)
 
         playlist.sync(listOf("a.jpg", "c.jpg", "d.jpg"), random = false)
-        assertEquals("c.jpg", playlist.next())
+        assertEquals(listOf("c.jpg"), playlist.peek(1))
     }
 
     @Test
@@ -23,18 +23,19 @@ class PlaylistTest
     {
         val playlist = Playlist()
         playlist.reset(listOf("a.jpg", "b.jpg"), random = true)
-        playlist.next()
+        playlist.advance(1)
 
         playlist.sync(listOf("a.jpg", "b.jpg", "new.jpg"), random = true)
-        assertEquals("new.jpg", playlist.next())
+        assertEquals(listOf("new.jpg"), playlist.peek(1))
     }
 
     @Test
-    fun nextReturnsNullAtTheEnd()
+    fun peekStopsAtTheEnd()
     {
         val playlist = Playlist()
-        playlist.reset(listOf("a.jpg"), random = false)
-        assertEquals("a.jpg", playlist.next())
-        assertNull(playlist.next())
+        playlist.reset(listOf("a.jpg", "b.jpg"), random = false)
+        assertEquals(listOf("a.jpg", "b.jpg"), playlist.peek(4))
+        playlist.advance(2)
+        assertTrue(playlist.peek(4).isEmpty())
     }
 }

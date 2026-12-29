@@ -32,6 +32,10 @@
                 layout="@layout/settings_row" />
 
             <include
+                android:id="@+id/row_display"
+                layout="@layout/settings_row" />
+
+            <include
                 android:id="@+id/row_storage"
                 layout="@layout/settings_row" />
 
@@ -117,6 +121,86 @@
                 android:id="@+id/slideshow_random"
                 style="@style/OwnYourFrame.Switch"
                 android:text="@string/slideshow_random" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/page_display"
+            style="@style/OwnYourFrame.Card"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/OwnYourFrame.Body"
+                android:layout_marginBottom="0dp"
+                android:text="@string/display_brightness"
+                android:textColor="@color/text_primary" />
+
+            <SeekBar
+                android:id="@+id/display_brightness"
+                android:layout_width="match_parent"
+                android:layout_height="56dp" />
+
+            <TextView
+                android:id="@+id/display_brightness_hint"
+                style="@style/OwnYourFrame.Body"
+                android:text="@string/display_brightness_needs_permission" />
+
+            <Button
+                android:id="@+id/display_brightness_grant"
+                style="@style/OwnYourFrame.Button"
+                android:layout_marginBottom="16dp"
+                android:text="@string/display_brightness_grant" />
+
+            <Switch
+                android:id="@+id/display_sleep_enabled"
+                style="@style/OwnYourFrame.Switch"
+                android:text="@string/display_sleep_enabled" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/display_sleep_at"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp" />
+
+                <Button
+                    android:id="@+id/display_sleep_at"
+                    style="@style/OwnYourFrame.Button.Secondary"
+                    android:layout_marginEnd="0dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/display_wake_at"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp" />
+
+                <Button
+                    android:id="@+id/display_wake_at"
+                    style="@style/OwnYourFrame.Button.Secondary"
+                    android:layout_marginEnd="0dp" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/OwnYourFrame.Body"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="0dp"
+                android:text="@string/display_sleep_hint"
+                android:textSize="14sp" />
         </LinearLayout>
 
         <LinearLayout

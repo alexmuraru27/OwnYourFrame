@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
+import io.github.alexmuraru27.ownyourframe.display.SleepSchedule
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import io.github.alexmuraru27.ownyourframe.web.CredentialStore
 import io.github.alexmuraru27.ownyourframe.web.LoginThrottle
@@ -51,6 +52,7 @@ class OwnYourFrameApp : Application()
         registerCardReceiver()
         io.execute { library.refresh() }
         mainHandler.postDelayed(periodicCardCheck, CARD_CHECK_INTERVAL_MILLIS)
+        SleepSchedule.apply(this)
     }
 
     /** Saves new web credentials and logs out every open web session. */

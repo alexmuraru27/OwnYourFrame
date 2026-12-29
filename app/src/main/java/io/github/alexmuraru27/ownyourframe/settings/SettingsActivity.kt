@@ -2,6 +2,8 @@ package io.github.alexmuraru27.ownyourframe.settings
 
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.TimePickerDialog
+import android.app.admin.DevicePolicyManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -15,6 +17,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
@@ -25,6 +28,8 @@ import io.github.alexmuraru27.ownyourframe.Formats
 import io.github.alexmuraru27.ownyourframe.Navigation
 import io.github.alexmuraru27.ownyourframe.OwnYourFrameApp
 import io.github.alexmuraru27.ownyourframe.R
+import io.github.alexmuraru27.ownyourframe.display.Brightness
+import io.github.alexmuraru27.ownyourframe.display.SleepSchedule
 import io.github.alexmuraru27.ownyourframe.slideshow.SlideshowActivity
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import io.github.alexmuraru27.ownyourframe.web.ServerStatus
@@ -44,6 +49,7 @@ class SettingsActivity : Activity()
         Page(R.id.row_network, R.id.page_network, R.drawable.ic_wifi, R.string.section_network),
         Page(R.id.row_web, R.id.page_web, R.drawable.ic_public, R.string.section_web),
         Page(R.id.row_slideshow, R.id.page_slideshow, R.drawable.ic_slideshow, R.string.section_slideshow),
+        Page(R.id.row_display, R.id.page_display, R.drawable.ic_brightness, R.string.section_display),
         Page(R.id.row_storage, R.id.page_storage, R.drawable.ic_sd_card, R.string.section_storage),
         Page(R.id.row_maintenance, R.id.page_maintenance, R.drawable.ic_build, R.string.section_maintenance),
         Page(R.id.row_device, R.id.page_device, R.drawable.ic_info, R.string.section_device)
@@ -61,6 +67,12 @@ class SettingsActivity : Activity()
     private lateinit var webStatus: TextView
     private lateinit var webCredentials: TextView
     private lateinit var deviceInfo: TextView
+    private lateinit var brightnessBar: SeekBar
+    private lateinit var brightnessHint: View
+    private lateinit var brightnessGrant: View
+    private lateinit var sleepSwitch: Switch
+    private lateinit var sleepAtButton: Button
+    private lateinit var wakeAtButton: Button
 
     private val statusListener = Runnable { refreshWebSection() }
 
@@ -86,6 +98,7 @@ class SettingsActivity : Activity()
         storageGrant.setOnClickListener { openAllFilesAccess() }
         findViewById<Button>(R.id.storage_rescan).setOnClickListener { rescan() }
         setUpSlideshowControls()
+        setUpDisplayControls()
         findViewById<Button>(R.id.network_wifi).setOnClickListener { Navigation.openWifi(this) }
         webEnabled.setOnClickListener { onWebSwitchClicked() }
         findViewById<Button>(R.id.web_set_credentials).setOnClickListener {
@@ -144,6 +157,7 @@ class SettingsActivity : Activity()
         refreshNetworkSection()
         refreshWebSection()
         refreshDeviceInfo()
+        refreshDisplaySection()
     }
 
     override fun onPause()
@@ -220,6 +234,129 @@ class SettingsActivity : Activity()
         else
         {
             setSummary(R.id.row_slideshow, getString(R.string.slideshow_summary_ordered, interval))
+        }
+    }
+
+    private fun setUpDisplayControls()
+    {
+        brightnessBar = findViewById(R.id.display_brightness)
+        brightnessHint = findViewById(R.id.display_brightness_hint)
+        brightnessGrant = findViewById(R.id.display_brightness_grant)
+        sleepSwitch = findViewById(R.id.display_sleep_enabled)
+        sleepAtButton = findViewById(R.id.display_sleep_at)
+        wakeAtButton = findViewById(R.id.display_wake_at)
+
+        brightnessBar.min = Brightness.MIN
+        brightnessBar.max = Brightness.MAX
+        brightnessBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener
+        {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean)
+            {
+                if (fromUser)
+                {
+                    Brightness.set(this@SettingsActivity, progress)
+                    refreshDisplaySummary()
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar)
+            {
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar)
+            {
+            }
+        })
+        brightnessGrant.setOnClickListener {
+            val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName"))
+            Navigation.open(this, intent, getString(R.string.display_brightness_needs_permission))
+        }
+
+        sleepSwitch.setOnClickListener { onSleepSwitchClicked() }
+        sleepAtButton.setOnClickListener {
+            pickTime(app.settings.sleepAtMinute) { minute -> app.settings.sleepAtMinute = minute }
+        }
+        wakeAtButton.setOnClickListener {
+            pickTime(app.settings.wakeAtMinute) { minute -> app.settings.wakeAtMinute = minute }
+        }
+    }
+
+    private fun onSleepSwitchClicked()
+    {
+        if (!sleepSwitch.isChecked)
+        {
+            app.settings.sleepEnabled = false
+            SleepSchedule.apply(this)
+            SleepSchedule.removeAdmin(this)
+            refreshDisplaySection()
+            return
+        }
+        if (SleepSchedule.isAdminActive(this))
+        {
+            enableSleep()
+            return
+        }
+        // Android asks the user once to allow turning the screen off; the result arrives in onActivityResult.
+        sleepSwitch.isChecked = false
+        val request = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+            .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, SleepSchedule.adminComponent(this))
+            .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.sleep_admin_explanation))
+        startActivityForResult(request, REQUEST_SLEEP_ADMIN)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?)
+    {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SLEEP_ADMIN && SleepSchedule.isAdminActive(this))
+        {
+            enableSleep()
+        }
+    }
+
+    private fun enableSleep()
+    {
+        app.settings.sleepEnabled = true
+        SleepSchedule.apply(this)
+        refreshDisplaySection()
+    }
+
+    private fun pickTime(currentMinute: Int, onPicked: (Int) -> Unit)
+    {
+        val listener = TimePickerDialog.OnTimeSetListener { _, hour, minute ->
+            onPicked(hour * 60 + minute)
+            SleepSchedule.apply(this)
+            refreshDisplaySection()
+        }
+        TimePickerDialog(this, listener, currentMinute / 60, currentMinute % 60, true).show()
+    }
+
+    private fun refreshDisplaySection()
+    {
+        val canChangeBrightness = Brightness.canChange(this)
+        brightnessBar.isEnabled = canChangeBrightness
+        brightnessBar.progress = Brightness.current(this)
+        brightnessHint.visibility = if (canChangeBrightness) View.GONE else View.VISIBLE
+        brightnessGrant.visibility = if (canChangeBrightness) View.GONE else View.VISIBLE
+
+        sleepSwitch.isChecked = app.settings.sleepEnabled && SleepSchedule.isAdminActive(this)
+        sleepAtButton.text = SleepSchedule.formatMinute(app.settings.sleepAtMinute)
+        wakeAtButton.text = SleepSchedule.formatMinute(app.settings.wakeAtMinute)
+        refreshDisplaySummary()
+    }
+
+    private fun refreshDisplaySummary()
+    {
+        val percent = Brightness.current(this) * 100 / Brightness.MAX
+        if (sleepSwitch.isChecked)
+        {
+            val sleepAt = SleepSchedule.formatMinute(app.settings.sleepAtMinute)
+            val wakeAt = SleepSchedule.formatMinute(app.settings.wakeAtMinute)
+            setSummary(R.id.row_display, getString(R.string.display_summary_sleep_on, percent, sleepAt, wakeAt))
+        }
+        else
+        {
+            setSummary(R.id.row_display, getString(R.string.display_summary_sleep_off, percent))
         }
     }
 
@@ -355,5 +492,10 @@ class SettingsActivity : Activity()
             append("App memory limit: ").append(activityManager.memoryClass).append(" MB")
         }
         setSummary(R.id.row_device, getString(R.string.device_summary, Build.MODEL, Build.VERSION.RELEASE))
+    }
+
+    companion object
+    {
+        private const val REQUEST_SLEEP_ADMIN = 1
     }
 }

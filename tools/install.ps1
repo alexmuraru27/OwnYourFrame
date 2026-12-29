@@ -63,6 +63,9 @@ Write-Output 'Blocking camera and microphone for all apps...'
 Write-Output 'Granting All files access (needed to read and write photos at the SD-card root)...'
 & $Adb shell appops set --uid $package MANAGE_EXTERNAL_STORAGE allow
 
+Write-Output 'Granting "Modify system settings" (needed for the brightness setting)...'
+& $Adb shell appops set $package WRITE_SETTINGS allow
+
 Write-Output 'Setting the default web login (an existing login is kept) and turning the web server on...'
 $quotedUser = "'" + $WebUser.Replace("'", "'\''") + "'"
 $quotedPassword = "'" + $WebPassword.Replace("'", "'\''") + "'"

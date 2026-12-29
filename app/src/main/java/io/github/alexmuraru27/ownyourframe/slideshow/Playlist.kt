@@ -38,29 +38,22 @@ class Playlist
         index = played.size - 1
     }
 
-    /** Returns the next name, or null at the end of the list. */
-    fun next(): String?
+    /** The next up to [count] names, without consuming them. Empty at the end of the list. */
+    fun peek(count: Int): List<String>
     {
-        if (index + 1 >= order.size)
+        val from = index + 1
+        val to = minOf(order.size, from + count)
+        if (from >= to)
         {
-            return null
+            return emptyList()
         }
-        index++
-        return order[index]
+        return order.subList(from, to).toList()
     }
 
-    fun previous(): String?
+    /** Consumes [count] names returned by [peek]. */
+    fun advance(count: Int)
     {
-        if (order.isEmpty())
-        {
-            return null
-        }
-        index--
-        if (index < 0)
-        {
-            index = order.size - 1
-        }
-        return order[index]
+        index = minOf(order.size - 1, index + count)
     }
 
     private fun orderFor(sortedNames: List<String>, random: Boolean): List<String>
