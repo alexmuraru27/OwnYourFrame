@@ -1,19 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-    <path
-        android:fillColor="#FF37474F"
-        android:pathData="M4,8h40v32h-40z" />
-    <path
-        android:fillColor="#FFECEFF1"
-        android:pathData="M8,12h32v24h-32z" />
-    <path
-        android:fillColor="#FF66BB6A"
-        android:pathData="M8,36l10,-12l7,8l5,-5l10,9z" />
-    <path
-        android:fillColor="#FFFFCA28"
-        android:pathData="M33,19m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <size android:width="48dp" android:height="48dp" />
+            <solid android:color="@color/brand_background" />
+            <corners android:radius="11dp" />
+        </shape>
+    </item>
+    <item android:width="48dp" android:height="48dp" android:gravity="center"
+        android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

@@ -117,13 +117,13 @@ class FrameWidgetView @JvmOverloads constructor(context: Context, attrs: Attribu
         weatherView.visibility = visibleIf(reading != null)
         if (reading != null)
         {
-            weatherView.text = weatherText(reading, settings.weatherPlace)
+            bindWeather(reading, settings.weatherPlace)
         }
 
         styleBlock(variant)
     }
 
-    private fun weatherText(reading: WeatherService.Reading, place: String): String
+    private fun bindWeather(reading: WeatherService.Reading, place: String)
     {
         val look = WeatherCodes.lookFor(reading.weatherCode)
         var unit = "°C"
@@ -132,7 +132,14 @@ class FrameWidgetView @JvmOverloads constructor(context: Context, attrs: Attribu
             unit = "°F"
         }
         val city = place.substringBefore(',')
-        return "${look.emoji} ${reading.temperature.roundToInt()}$unit  ${look.description} · $city"
+        val temperature = "${reading.temperature.roundToInt()}$unit"
+        val condition = "$temperature ${look.description}".trimEnd()
+        weatherView.text = "$condition · $city"
+        val icon = if (look.icon != 0) context.getDrawable(look.icon) else null
+        val size = weatherView.textSize.roundToInt()
+        icon?.setBounds(0, 0, size, size)
+        weatherView.compoundDrawablePadding = dp(6)
+        weatherView.setCompoundDrawablesRelative(icon, null, null, null)
     }
 
     private fun styleBlock(variant: WidgetVariant)

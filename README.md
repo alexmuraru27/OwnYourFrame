@@ -1,8 +1,12 @@
 # OwnYourFrame
 
-A private photo frame app for Android-based digital frames. It replaces the vendor's cloud app (Frameo), which stays installed but disabled. It shows a slideshow of the photos on the SD card, with layouts that adapt to how the frame stands and an optional clock and weather widget. Photos are added and deleted from a phone or computer on the same Wi-Fi network: scan the QR code on the frame and the browser opens signed in.
+![OwnYourFrame running on the frame: a two-photo collage with the clock and weather widget](docs/images/slideshow.webp)
 
-Your photos never leave your home network. There is no account, no cloud and no app to install; the only Internet connection is the weather forecast, which can be turned off.
+*Screenshots use generated demo photos and sample weather.*
+
+OwnYourFrame is an Android photo frame app built to keep your personal photos private. It displays photos from the SD card and lets you manage them over your home Wi-Fi, without sending them through a third-party cloud server or having to trust how that provider stores and protects them.
+
+It runs as the frame's home screen, with Frameo installed but disabled. The slideshow adapts when you rotate the frame, and scanning its QR code opens the photo manager in your phone's browser, already signed in. No cloud account or phone app is required. The optional weather widget uses Open-Meteo and does not send photos.
 
 ## Target device
 
@@ -91,6 +95,8 @@ Options: `-Apk <file>`, `-WebUser <name>`, `-WebPassword <password>`. **Change t
 The weather city defaults to the city of the frame's time zone and can be changed by searching in Settings → Widgets. Weather is hidden while the frame has no Internet connection.
 
 ### From a phone or PC
+
+![OwnYourFrame web interface showing the upload area and four demo photos](docs/images/web-gallery.webp)
 
 1. On the frame, tap the slideshow, then **Manage photos**. Scan the QR code with the phone's camera to sign in without a password, or open the address shown there (for example `http://192.168.1.50:8080`) and sign in with the username and password. Each QR code works once; sessions end after 2 hours without activity, on sign-out, or when the password is changed on the frame.
 2. **Upload**: drop photos on the page or choose them (up to 50 MB each). Photos already on the frame are skipped; one progress bar shows the whole batch.

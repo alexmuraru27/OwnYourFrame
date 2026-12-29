@@ -20,10 +20,16 @@ object WebPages
         val cardProblem: String?
     )
 
-    private const val UPLOAD_ICON =
-        "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 " +
-            "5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 " +
-            "13v4h-4v-4H7l5-5 5 5h-3z\"/></svg>"
+    private val uploadIcon = icon("M12 15V3m-4 4 4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4")
+    private val previousIcon = icon("m15 6-6 6 6 6")
+    private val nextIcon = icon("m9 6 6 6-6 6")
+    private val closeIcon = icon("m6 6 12 12M18 6 6 18")
+
+    private fun icon(path: String): String
+    {
+        return "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" " +
+            "stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"$path\"/></svg>"
+    }
 
     fun login(error: String?): String
     {
@@ -101,7 +107,7 @@ object WebPages
     {
         body.append("<section class=\"card upload\">")
         body.append("<input id=\"file-input\" type=\"file\" multiple accept=\"image/jpeg,image/png,image/webp\" hidden>")
-        body.append("<button id=\"drop-zone\" class=\"drop-zone\" type=\"button\">").append(UPLOAD_ICON)
+        body.append("<button id=\"drop-zone\" class=\"drop-zone\" type=\"button\">").append(uploadIcon)
         body.append("<strong>Add photos</strong><span>Tap to choose, or drop them here</span>")
         body.append("<small>JPEG, PNG or WebP · up to 50 MB each</small></button>")
         body.append(
@@ -156,12 +162,14 @@ object WebPages
         body.append("<nav class=\"pager\" aria-label=\"Pages\">")
         if (model.page > 0)
         {
-            body.append("<a class=\"btn ghost\" href=\"/?page=").append(model.page - 1).append("\">‹ Previous</a>")
+            body.append("<a class=\"btn ghost\" href=\"/?page=").append(model.page - 1)
+                .append("\">").append(previousIcon).append("Previous</a>")
         }
         body.append("<span class=\"muted\">Page ").append(model.page + 1).append(" of ").append(model.pageCount).append("</span>")
         if (model.page < model.pageCount - 1)
         {
-            body.append("<a class=\"btn ghost\" href=\"/?page=").append(model.page + 1).append("\">Next ›</a>")
+            body.append("<a class=\"btn ghost\" href=\"/?page=").append(model.page + 1)
+                .append("\">Next").append(nextIcon).append("</a>")
         }
         body.append("</nav>")
     }
@@ -170,10 +178,10 @@ object WebPages
     {
         body.append(
             "<div id=\"lightbox\" class=\"lightbox\" hidden role=\"dialog\" aria-modal=\"true\" aria-label=\"Photo viewer\">" +
-                "<button class=\"lb-btn lb-close\" type=\"button\" aria-label=\"Close\">×</button>" +
-                "<button class=\"lb-btn lb-prev\" type=\"button\" aria-label=\"Previous photo\">‹</button>" +
+                "<button class=\"lb-btn lb-close\" type=\"button\" aria-label=\"Close\">$closeIcon</button>" +
+                "<button class=\"lb-btn lb-prev\" type=\"button\" aria-label=\"Previous photo\">$previousIcon</button>" +
                 "<img id=\"lightbox-image\" alt=\"\">" +
-                "<button class=\"lb-btn lb-next\" type=\"button\" aria-label=\"Next photo\">›</button>" +
+                "<button class=\"lb-btn lb-next\" type=\"button\" aria-label=\"Next photo\">$nextIcon</button>" +
                 "<div id=\"lightbox-caption\" class=\"lb-caption\"></div></div>"
         )
     }
