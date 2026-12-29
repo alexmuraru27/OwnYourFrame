@@ -3,6 +3,9 @@ package io.github.alexmuraru27.ownyourframe.slideshow
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -23,6 +26,7 @@ import io.github.alexmuraru27.ownyourframe.image.PhotoShape
 import io.github.alexmuraru27.ownyourframe.settings.SettingsActivity
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import io.github.alexmuraru27.ownyourframe.widgets.FrameWidgetView
+import io.github.alexmuraru27.ownyourframe.widgets.WeatherService
 import io.github.alexmuraru27.ownyourframe.widgets.WidgetPlacement
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -81,6 +85,21 @@ class SlideshowActivity : Activity()
             handler.postDelayed(this, WEATHER_CHECK_MILLIS)
         }
     }
+    private var internetUp = false
+    private val networkCallback = object : ConnectivityManager.NetworkCallback()
+    {
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities)
+        {
+            // VALIDATED: Android reached the Internet over this network, not just joined Wi-Fi.
+            val up = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            handler.post { onInternetChanged(up) }
+        }
+
+        override fun onLost(network: Network)
+        {
+            handler.post { onInternetChanged(false) }
+        }
+    }
     private val minSwipeDistance by lazy { MIN_SWIPE_DP * resources.displayMetrics.density }
     private val minSwipeVelocity by lazy { ViewConfiguration.get(this).scaledMinimumFlingVelocity.toFloat() }
 
@@ -133,12 +152,28 @@ class SlideshowActivity : Activity()
         hideSystemBars()
         started = true
         decoder = Executors.newSingleThreadExecutor()
+        internetUp = false
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networkCallback)
         bindWidget()
         if (app.settings.widgetEnabled && app.settings.weatherEnabled)
         {
             handler.post(weatherRunnable)
         }
         reload()
+    }
+
+    private fun onInternetChanged(up: Boolean)
+    {
+        if (!started || up == internetUp)
+        {
+            return
+        }
+        internetUp = up
+        bindWidget()
+        if (up)
+        {
+            app.weather.refreshIfStale(app.settings) { bindWidget() }
+        }
     }
 
     private fun bindWidget()
@@ -148,7 +183,12 @@ class SlideshowActivity : Activity()
             widget.visibility = View.GONE
             return
         }
-        widget.bind(app.settings, app.weather.current(app.settings))
+        var reading: WeatherService.Reading? = null
+        if (internetUp)
+        {
+            reading = app.weather.current(app.settings)
+        }
+        widget.bind(app.settings, reading)
         widget.visibility = View.VISIBLE
     }
 
@@ -198,6 +238,7 @@ class SlideshowActivity : Activity()
     {
         super.onStop()
         started = false
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
         if (draggingWidget)
         {
             endWidgetDrag()
