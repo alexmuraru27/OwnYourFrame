@@ -1,12 +1,11 @@
 <#
 .SYNOPSIS
-    Makes Frameo the Home app again and uninstalls OwnYourFrame over USB ADB.
+    Enables Frameo, makes it the Home app again and uninstalls OwnYourFrame over USB ADB.
 
 .DESCRIPTION
-    Stops before uninstalling if Frameo's Home screen cannot be found (Frameo disabled or removed), so the frame is
-    never left without a Home app. Sleep mode's device-admin permission is removed first, because Android refuses
-    to uninstall an active device admin. The camera/microphone block stays; tools\privacy-lockdown.ps1 -Revert
-    lifts it.
+    Stops before uninstalling if Frameo's Home screen cannot be found (Frameo removed), so the frame is never left
+    without a Home app. Sleep mode's device-admin permission is removed first, because Android refuses to uninstall
+    an active device admin. The camera/microphone block stays; tools\privacy-lockdown.ps1 -Revert lifts it.
 
 .PARAMETER Adb
     adb to use. Default: adb from PATH (Android SDK platform-tools).
@@ -32,12 +31,13 @@ if ($state -ne 'device')
     throw "No authorized ADB device found (adb get-state: $state)."
 }
 
-Write-Output 'Making Frameo the Home app again...'
+Write-Output 'Enabling Frameo and making it the Home app again...'
+& $Adb shell pm enable net.frameo.frame 2>&1 | Out-Null
 $homes = & $Adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME
 $frameoHome = $homes | ForEach-Object { $_.Trim() } | Where-Object { $_ -like 'net.frameo.frame/*' } | Select-Object -First 1
 if (-not $frameoHome)
 {
-    throw "Frameo's Home screen was not found (is Frameo disabled?). OwnYourFrame was left installed so the frame keeps a Home app."
+    throw "Frameo's Home screen was not found (is Frameo installed?). OwnYourFrame was left installed so the frame keeps a Home app."
 }
 $homeResult = (& $Adb shell cmd package set-home-activity $frameoHome) -join ' '
 if ($homeResult -notmatch 'Success')

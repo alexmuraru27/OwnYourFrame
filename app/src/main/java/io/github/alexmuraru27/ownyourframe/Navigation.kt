@@ -8,29 +8,6 @@ import android.widget.Toast
 
 object Navigation
 {
-    private const val FRAMEO_PACKAGE = "net.frameo.frame"
-
-    /** OwnYourFrame is the Home app, so Frameo is opened through its own Home screen activity. */
-    fun exitToFrameo(activity: Activity)
-    {
-        open(activity, frameoIntent(), null)
-    }
-
-    /** False once Frameo is disabled or removed; the Maintenance button is hidden then. */
-    fun canOpenFrameo(activity: Activity): Boolean
-    {
-        return frameoIntent().resolveActivity(activity.packageManager) != null
-    }
-
-    private fun frameoIntent(): Intent
-    {
-        val intent = Intent(Intent.ACTION_MAIN)
-        intent.addCategory(Intent.CATEGORY_HOME)
-        intent.setPackage(FRAMEO_PACKAGE)
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return intent
-    }
-
     fun openAndroidSettings(activity: Activity)
     {
         open(activity, Intent(Settings.ACTION_SETTINGS), null)

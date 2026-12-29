@@ -1,6 +1,6 @@
 # OwnYourFrame
 
-A private photo frame app for Android-based digital frames, replacing the vendor's cloud app as the frame's home screen. It shows a slideshow of the photos on the SD card, with layouts that adapt to how the frame stands and an optional clock and weather widget. Photos are added and deleted from a phone or computer on the same Wi-Fi network: scan the QR code on the frame and the browser opens signed in.
+A private photo frame app for Android-based digital frames. It replaces the vendor's cloud app (Frameo), which stays installed but disabled. It shows a slideshow of the photos on the SD card, with layouts that adapt to how the frame stands and an optional clock and weather widget. Photos are added and deleted from a phone or computer on the same Wi-Fi network: scan the QR code on the frame and the browser opens signed in.
 
 Your photos never leave your home network. There is no account, no cloud and no app to install; the only Internet connection is the weather forecast, which can be turned off.
 
@@ -15,6 +15,17 @@ Your photos never leave your home network. There is no account, no cloud and no 
 | Storage | microSD card formatted **FAT32** (the firmware does not mount exFAT) |
 
 The app requires Android 11 or newer (`minSdk 30`). Other devices may work but are untested.
+
+To check a frame, enable USB debugging and run:
+
+```powershell
+adb shell "getprop ro.product.model; getprop ro.board.platform; getprop ro.build.display.id"
+# Same frame:  10X1 / rk3326 / YJ_3326S_10X1-...
+adb shell getprop ro.build.version.release
+# Must be 11 or newer
+adb shell "wm size; ls /storage"
+# 1280x800 here (other sizes work); the SD card appears as a folder like 1D02-2653 when mounted
+```
 
 ## Features
 
@@ -46,7 +57,7 @@ Requirements: USB debugging enabled and authorized on the frame, and `adb` (Andr
 
 The script installs the debug APK and:
 
-1. Makes OwnYourFrame the Home app. Frameo stays installed.
+1. Makes OwnYourFrame the Home app and disables Frameo, which stays installed. Android then deletes the Wi-Fi network saved during Frameo's setup; reconnect once on the frame (tap the slideshow, **Settings → Wi-Fi → Wi-Fi settings**). Networks saved there are kept.
 2. Blocks camera and microphone access for all apps.
 3. Grants All files access, "Modify system settings" and "Display over other apps".
 4. Sets the default web login `home` / `password` (an existing login is kept) and turns the web server on.
@@ -74,7 +85,7 @@ Options: `-Apk <file>`, `-WebUser <name>`, `-WebPassword <password>`. **Change t
 | Display | Brightness; sleep mode that turns the screen off and on at set times |
 | Widgets | Clock and weather on or off, style (Classic, Card, Compact bar, Big clock), time, date, time zone, weather city and °C / °F |
 | SD card | Card status, photo count, free space, rescan |
-| Maintenance | Opens Android Settings or Developer options; Exit to Frameo |
+| Maintenance | Opens Android Settings or Developer options |
 | Device | Model, Android and app version, memory |
 
 The weather city defaults to the city of the frame's time zone and can be changed by searching in Settings → Widgets. Weather is hidden while the frame has no Internet connection.
@@ -94,7 +105,7 @@ Photos are stored at the root of the SD card under their original names; a name 
 .\tools\uninstall.ps1
 ```
 
-Makes Frameo the Home app again, turns off sleep mode (its device-admin permission blocks uninstalling), then removes OwnYourFrame. The camera and microphone block stays; to lift it, run `.\tools\privacy-lockdown.ps1 -Revert`.
+Enables Frameo and makes it the Home app again, turns off sleep mode (its device-admin permission blocks uninstalling), then removes OwnYourFrame. The camera and microphone block stays; to lift it, run `.\tools\privacy-lockdown.ps1 -Revert`.
 
 ## Recovery
 

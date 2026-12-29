@@ -32,7 +32,7 @@
     <string name="slideshow_order_in_order">in order</string>
     <string name="slideshow_summary_collages">collages up to %1$d photos</string>
     <string name="slideshow_summary_single">one photo at a time</string>
-    <string name="maintenance_summary">Android Settings, Developer Options, exit to Frameo</string>
+    <string name="maintenance_summary">Android Settings, Developer Options</string>
     <string name="device_summary">%1$s · Android %2$s</string>
 
     <string name="section_display">Display</string>
@@ -131,7 +131,6 @@
     <string name="maintenance_android_settings">Open Android Settings</string>
     <string name="maintenance_developer_options">Open Developer Options</string>
     <string name="maintenance_developer_failed">Developer Options did not open directly. Open Android Settings › System › Developer options.</string>
-    <string name="maintenance_exit">Exit to Frameo</string>
 
     <string name="notification_channel">Web server</string>
     <string name="notification_title">OwnYourFrame web server</string>

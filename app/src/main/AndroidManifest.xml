@@ -100,9 +100,4 @@
             android:exported="true"
             android:permission="android.permission.DUMP" />
     </application>
-
-    <!-- "Exit to Frameo" opens Frameo directly now that OwnYourFrame is the Home app. -->
-    <queries>
-        <package android:name="net.frameo.frame" />
-    </queries>
 </manifest>

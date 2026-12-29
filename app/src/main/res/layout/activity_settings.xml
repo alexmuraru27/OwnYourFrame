@@ -539,12 +539,6 @@
                 style="@style/OwnYourFrame.Button.Secondary"
                 android:layout_marginTop="12dp"
                 android:text="@string/maintenance_developer_options" />
-
-            <Button
-                android:id="@+id/maintenance_exit"
-                style="@style/OwnYourFrame.Button.Secondary"
-                android:layout_marginTop="12dp"
-                android:text="@string/maintenance_exit" />
         </LinearLayout>
 
         <LinearLayout

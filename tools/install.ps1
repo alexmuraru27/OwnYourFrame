@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Installs a built OwnYourFrame APK over USB ADB and makes it the Home app, blocks camera/microphone access for all
-    apps, sets the default web login and turns the web server on.
+    Installs a built OwnYourFrame APK over USB ADB and makes it the Home app, disables Frameo, blocks
+    camera/microphone access for all apps, sets the default web login and turns the web server on.
 
 .DESCRIPTION
     As the Home app, OwnYourFrame opens at every boot and Android starts it again if its process dies. Frameo stays
-    installed; tools\uninstall.ps1 makes Frameo the Home app again and removes OwnYourFrame.
+    installed but disabled; tools\uninstall.ps1 enables it, makes it the Home app again and removes OwnYourFrame.
 
     The default web login is only applied when the frame has no login yet, so reinstalling never resets a
     password chosen on the frame. Change the default password on the frame after installing.
@@ -36,6 +36,7 @@ param
 
 $ErrorActionPreference = 'Stop'
 $package = 'io.github.alexmuraru27.ownyourframe'
+$frameo = 'net.frameo.frame'
 if (-not (Get-Command $Adb -ErrorAction SilentlyContinue))
 {
     throw "adb not found. Add Android SDK platform-tools to PATH or pass -Adb <path to adb.exe>."
@@ -101,6 +102,32 @@ if ($homeResult -notmatch 'Success')
     throw "Could not make OwnYourFrame the Home app: $homeResult"
 }
 & $Adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME | Out-Null
+
+$frameoInstalled = (& $Adb shell pm list packages -e $frameo) -join ' '
+if ($frameoInstalled -match "package:$frameo")
+{
+    Write-Output 'Disabling Frameo (it stays installed; tools\uninstall.ps1 enables it again)...'
+    $networksBefore = (& $Adb shell cmd wifi list-networks) -join "`n"
+    $disableResult = (& $Adb shell pm disable-user --user 0 $frameo) -join ' '
+    if ($disableResult -notmatch 'disabled')
+    {
+        Write-Warning "Could not disable Frameo: $disableResult"
+    }
+    # Android deletes the Wi-Fi networks an app saved when that app is disabled, and Frameo saves the network
+    # entered during its setup.
+    Start-Sleep -Seconds 2
+    $networksAfter = (& $Adb shell cmd wifi list-networks) -join "`n"
+    if ($networksAfter -ne $networksBefore)
+    {
+        Write-Warning ('Disabling Frameo removed the Wi-Fi network it had saved. Reconnect on the frame: tap the ' +
+            'slideshow, Settings, Wi-Fi, Wi-Fi settings. Networks saved there are kept.')
+    }
+    # Frameo's settings are where USB debugging was switched on; make sure it is still on.
+    if ((& $Adb shell settings get global adb_enabled).Trim() -ne '1')
+    {
+        Write-Warning 'USB debugging reports as off. Check Developer options on the frame before unplugging.'
+    }
+}
 
 if ($result -match 'already set')
 {
