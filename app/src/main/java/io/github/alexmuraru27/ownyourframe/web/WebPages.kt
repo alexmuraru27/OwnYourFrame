@@ -47,6 +47,18 @@ object WebPages
         return layout("OwnYourFrame — Sign in", null, body.toString())
     }
 
+    /** Shown after a QR-code login; moves on to the gallery by itself. */
+    fun signedIn(): String
+    {
+        val body = "<meta http-equiv=\"refresh\" content=\"0; url=/\">" +
+            "<main class=\"login-page\"><div class=\"card login-card\">" +
+            "<img class=\"login-logo\" src=\"/static/icon.svg\" alt=\"\">" +
+            "<h1>Signed in</h1>" +
+            "<a class=\"btn primary wide\" href=\"/\">Open your photos</a>" +
+            "</div></main>"
+        return layout("OwnYourFrame — Signed in", null, body)
+    }
+
     fun gallery(model: GalleryModel): String
     {
         val body = StringBuilder()

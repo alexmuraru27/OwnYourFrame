@@ -79,16 +79,75 @@ class SessionManager(private val clock: () -> Long = System::currentTimeMillis)
 
     private fun newToken(): String
     {
-        val bytes = ByteArray(TOKEN_BYTES)
-        random.nextBytes(bytes)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        return randomToken(random)
     }
 
     companion object
     {
-        const val IDLE_TIMEOUT_MILLIS = 30L * 60L * 1000L
+        const val IDLE_TIMEOUT_MILLIS = 2L * 60L * 60L * 1000L
         private const val MAX_SESSIONS = 16
-        private const val TOKEN_BYTES = 32
+    }
+}
+
+private const val TOKEN_BYTES = 32
+
+private fun randomToken(random: SecureRandom): String
+{
+    val bytes = ByteArray(TOKEN_BYTES)
+    random.nextBytes(bytes)
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+}
+
+/**
+ * The one-time login code in the QR code on the frame's Web server settings page. Scanning it is proof of standing
+ * at the frame, the same trust as resetting the password there. One code at a time, single use, short-lived.
+ */
+class QuickLogin(private val clock: () -> Long = System::currentTimeMillis)
+{
+    private val random = SecureRandom()
+    private var code: String? = null
+    private var expiresAt = 0L
+
+    /** Runs on the web server thread after a code was used, so the frame can show a fresh one. */
+    @Volatile
+    var onUsed: Runnable? = null
+
+    @Synchronized
+    fun issue(): String
+    {
+        val fresh = randomToken(random)
+        code = fresh
+        expiresAt = clock() + VALID_MILLIS
+        return fresh
+    }
+
+    @Synchronized
+    fun cancel()
+    {
+        code = null
+    }
+
+    fun consume(candidate: String?): Boolean
+    {
+        synchronized(this) {
+            val current = code ?: return false
+            if (candidate == null || clock() > expiresAt)
+            {
+                return false
+            }
+            if (!MessageDigest.isEqual(candidate.toByteArray(), current.toByteArray()))
+            {
+                return false
+            }
+            code = null
+        }
+        onUsed?.run()
+        return true
+    }
+
+    companion object
+    {
+        const val VALID_MILLIS = 5L * 60L * 1000L
     }
 }
 

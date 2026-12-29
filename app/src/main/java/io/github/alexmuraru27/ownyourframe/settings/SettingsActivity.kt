@@ -68,6 +68,8 @@ class SettingsActivity : Activity()
     private lateinit var webEnabled: Switch
     private lateinit var webStatus: TextView
     private lateinit var webCredentials: TextView
+    private lateinit var webQrGroup: View
+    private lateinit var webQr: ImageView
     private lateinit var deviceInfo: TextView
     private lateinit var brightnessBar: SeekBar
     private lateinit var brightnessHint: View
@@ -75,8 +77,11 @@ class SettingsActivity : Activity()
     private lateinit var sleepSwitch: Switch
     private lateinit var sleepAtButton: Button
     private lateinit var wakeAtButton: Button
+    private var resumed = false
 
     private val statusListener = Runnable { refreshWebSection() }
+    private val rotateQuickLogin = Runnable { showNewQuickLoginCode() }
+    private val quickLoginUsed = Runnable { runOnUiThread { showNewQuickLoginCode() } }
 
     override fun onCreate(savedInstanceState: Bundle?)
     {
@@ -95,6 +100,8 @@ class SettingsActivity : Activity()
         webEnabled = findViewById(R.id.web_enabled)
         webStatus = findViewById(R.id.web_status)
         webCredentials = findViewById(R.id.web_credentials)
+        webQrGroup = findViewById(R.id.web_qr_group)
+        webQr = findViewById(R.id.web_qr)
         deviceInfo = findViewById(R.id.device_info)
 
         storageGrant.setOnClickListener { openAllFilesAccess() }
@@ -139,6 +146,7 @@ class SettingsActivity : Activity()
         currentPage = view
         setTitle(page.titleRes)
         scroll.scrollTo(0, 0)
+        refreshQuickLogin()
     }
 
     /** Returns to the top-level list. Returns false when already there. */
@@ -149,6 +157,7 @@ class SettingsActivity : Activity()
         rootMenu.visibility = View.VISIBLE
         currentPage = null
         setTitle(R.string.settings_title)
+        refreshQuickLogin()
         return true
     }
 
@@ -160,7 +169,9 @@ class SettingsActivity : Activity()
     override fun onResume()
     {
         super.onResume()
+        resumed = true
         ServerStatus.addListener(statusListener)
+        app.quickLogin.onUsed = quickLoginUsed
         rescan()
         refreshNetworkSection()
         refreshWebSection()
@@ -171,7 +182,49 @@ class SettingsActivity : Activity()
     override fun onPause()
     {
         super.onPause()
+        resumed = false
         ServerStatus.removeListener(statusListener)
+        app.quickLogin.onUsed = null
+        hideQuickLogin()
+    }
+
+    /** The QR login code exists only while the Web server page is on screen and the server is running. */
+    private fun refreshQuickLogin()
+    {
+        val webPageOpen = currentPage?.id == R.id.page_web
+        val running = ServerStatus.state == ServerStatus.State.RUNNING && ServerStatus.url != null
+        if (!webPageOpen || !running || !resumed)
+        {
+            hideQuickLogin()
+            return
+        }
+        if (webQrGroup.visibility != View.VISIBLE)
+        {
+            showNewQuickLoginCode()
+        }
+    }
+
+    private fun showNewQuickLoginCode()
+    {
+        webQrGroup.removeCallbacks(rotateQuickLogin)
+        val url = ServerStatus.url
+        if (url == null || currentPage?.id != R.id.page_web || !resumed)
+        {
+            return
+        }
+        val code = app.quickLogin.issue()
+        val size = webQr.layoutParams.width - webQr.paddingLeft - webQr.paddingRight
+        webQr.setImageBitmap(QrCode.render("$url/q?code=$code", size))
+        webQrGroup.visibility = View.VISIBLE
+        webQrGroup.postDelayed(rotateQuickLogin, QR_ROTATE_MILLIS)
+    }
+
+    private fun hideQuickLogin()
+    {
+        webQrGroup.removeCallbacks(rotateQuickLogin)
+        app.quickLogin.cancel()
+        webQrGroup.visibility = View.GONE
+        webQr.setImageDrawable(null)
     }
 
     /** The title-bar arrow goes up one level, then back to the slideshow; the frame has no navigation bar. */
@@ -531,6 +584,7 @@ class SettingsActivity : Activity()
         }
         setSummary(R.id.row_web, webStatus.text.toString())
         refreshNetworkSection()
+        refreshQuickLogin()
     }
 
     private fun refreshDeviceInfo()
@@ -552,5 +606,7 @@ class SettingsActivity : Activity()
     companion object
     {
         private const val REQUEST_SLEEP_ADMIN = 1
+        // Well inside QuickLogin.VALID_MILLIS, so the code on screen always still works.
+        private const val QR_ROTATE_MILLIS = 4L * 60L * 1000L
     }
 }

@@ -74,6 +74,32 @@ class WebSecurityTest
     }
 
     @Test
+    fun quickLoginCodeWorksOnceAndExpires()
+    {
+        var now = 0L
+        val quickLogin = QuickLogin { now }
+        var used = 0
+        quickLogin.onUsed = Runnable { used++ }
+
+        val code = quickLogin.issue()
+        assertFalse(quickLogin.consume("forged"))
+        assertFalse(quickLogin.consume(null))
+        assertTrue(quickLogin.consume(code))
+        assertFalse(quickLogin.consume(code))
+        assertEquals(1, used)
+
+        val replaced = quickLogin.issue()
+        val current = quickLogin.issue()
+        assertFalse(quickLogin.consume(replaced))
+        now += QuickLogin.VALID_MILLIS + 1
+        assertFalse(quickLogin.consume(current))
+
+        val cancelled = quickLogin.issue()
+        quickLogin.cancel()
+        assertFalse(quickLogin.consume(cancelled))
+    }
+
+    @Test
     fun uploadChecksumMatchesTheStandardAndTheStoredFile()
     {
         assertEquals(0xCBF43926L, UploadIntegrity.parseCrc32("cbf43926"))

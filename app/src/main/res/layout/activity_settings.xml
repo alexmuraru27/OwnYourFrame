@@ -94,6 +94,32 @@
                 android:id="@+id/web_set_credentials"
                 style="@style/OwnYourFrame.Button.Secondary"
                 android:text="@string/web_set_credentials" />
+
+            <LinearLayout
+                android:id="@+id/web_qr_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/web_qr"
+                    android:layout_width="200dp"
+                    android:layout_height="200dp"
+                    android:background="@android:color/white"
+                    android:contentDescription="@string/web_qr_description"
+                    android:padding="8dp" />
+
+                <TextView
+                    style="@style/OwnYourFrame.Body"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="24dp"
+                    android:layout_marginBottom="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/web_qr_hint" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout

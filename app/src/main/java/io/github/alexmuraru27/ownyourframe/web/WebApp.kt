@@ -63,8 +63,24 @@ class WebApp(
             "GET /static/icon.svg" -> asset("web/icon.svg", "image/svg+xml")
             "GET /login" -> HttpResponse.html(200, WebPages.login(null))
             "POST /login" -> login(request)
+            "GET /q" -> quickLogin(request)
             else -> null
         }
+    }
+
+    /** Opened by scanning the QR code on the frame's Web server settings page. */
+    private fun quickLogin(request: HttpRequest): HttpResponse
+    {
+        if (!app.quickLogin.consume(request.queryParam("code")))
+        {
+            val message = "This QR code was already used or has expired. Open Settings › Web server on the frame to get a new one."
+            return HttpResponse.html(401, WebPages.login(message))
+        }
+        val session = app.sessions.create()
+        // A page rather than a redirect: the phone's browser was opened by the camera app, and only a navigation
+        // started by our own page reliably sends the new SameSite=Strict cookie.
+        return HttpResponse.html(200, WebPages.signedIn())
+            .header("Set-Cookie", "$SESSION_COOKIE=${session.token}; HttpOnly; SameSite=Strict; Path=/")
     }
 
     private fun login(request: HttpRequest): HttpResponse

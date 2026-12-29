@@ -14,6 +14,7 @@ import io.github.alexmuraru27.ownyourframe.slideshow.SlideshowActivity
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import io.github.alexmuraru27.ownyourframe.web.CredentialStore
 import io.github.alexmuraru27.ownyourframe.web.LoginThrottle
+import io.github.alexmuraru27.ownyourframe.web.QuickLogin
 import io.github.alexmuraru27.ownyourframe.web.SessionManager
 import io.github.alexmuraru27.ownyourframe.web.Thumbnails
 import io.github.alexmuraru27.ownyourframe.widgets.WeatherService
@@ -34,6 +35,7 @@ class OwnYourFrameApp : Application()
         private set
     val sessions = SessionManager()
     val loginThrottle = LoginThrottle()
+    val quickLogin = QuickLogin()
 
     /** Single background thread for SD-card scans and other short disk work. */
     val io: ExecutorService = Executors.newSingleThreadExecutor()

@@ -99,6 +99,8 @@
     <string name="web_status_waiting">Waiting for Wi-Fi…</string>
     <string name="web_status_running">Running at %1$s</string>
     <string name="web_status_error">Error: %1$s</string>
+    <string name="web_qr_description">QR code to sign in from a phone</string>
+    <string name="web_qr_hint">Scan with your phone\'s camera to sign in without a password. The code works once and changes after each use or every few minutes.</string>
 
     <string name="credentials_title">Web username and password</string>
     <string name="credentials_hint">Anyone at the frame can reset these. Saving logs out all open web sessions.</string>
