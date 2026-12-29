@@ -6,6 +6,9 @@
     <color name="accent">#FF5EA8FF</color>
     <color name="accent_dark">#FF2F6FBF</color>
     <color name="danger">#FFE5534B</color>
+    <color name="status_ok">#FF3FB950</color>
+    <color name="status_warn">#FFD29922</color>
+    <color name="status_bad">#FFE5534B</color>
     <color name="text_primary">#FFECEFF3</color>
     <color name="text_secondary">#FFA7B0BC</color>
     <color name="scrim_start">#00000000</color>

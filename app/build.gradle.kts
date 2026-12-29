@@ -42,7 +42,7 @@ android {
 }
 
 dependencies {
-    // QR code for the passwordless phone login on the Web server settings page.
+    // QR code for the passwordless phone login on the Manage photos page.
     implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub in plain JVM tests; the weather parser tests need the real one.

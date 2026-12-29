@@ -99,7 +99,7 @@ private fun randomToken(random: SecureRandom): String
 }
 
 /**
- * The one-time login code in the QR code on the frame's Web server settings page. Scanning it is proof of standing
+ * The one-time login code in the QR code on the frame's Manage photos page. Scanning it is proof of standing
  * at the frame, the same trust as resetting the password there. One code at a time, single use, short-lived.
  */
 class QuickLogin(private val clock: () -> Long = System::currentTimeMillis)

@@ -11,15 +11,20 @@
 
     <string name="section_storage">SD card</string>
     <string name="section_slideshow">Slideshow</string>
-    <string name="section_network">Network</string>
-    <string name="section_web">Web server</string>
+    <string name="section_network">Wi-Fi</string>
+    <string name="section_web">Manage photos</string>
     <string name="section_maintenance">Maintenance</string>
     <string name="section_device">Device</string>
 
     <string name="network_wifi">Wi-Fi settings</string>
-    <string name="network_disconnected">Wi-Fi is not connected.\nTap Wi-Fi settings to connect the frame to your home network.</string>
-    <string name="network_connected">Wi-Fi connected · Frame IP %1$s · Port %2$d\nOpen this address in a browser on a phone or PC on the same network.</string>
-    <string name="network_no_address">No web address</string>
+    <string name="network_wifi_label">Wi-Fi</string>
+    <string name="network_internet_label">Internet</string>
+    <string name="network_connected">Connected</string>
+    <string name="network_not_connected">Not connected</string>
+    <string name="network_internet_ok">Working</string>
+    <string name="network_internet_none">Not available</string>
+    <string name="network_summary_ok">Connected · Internet OK</string>
+    <string name="network_summary_no_internet">Connected · no Internet</string>
     <string name="network_summary_disconnected">Not connected</string>
     <string name="storage_summary">%1$d photos · %2$s free</string>
     <string name="slideshow_summary">%1$s per slide · %2$s · %3$s</string>
@@ -90,17 +95,24 @@
     <string name="slideshow_collage_size">Up to %1$d photos per slide</string>
     <string name="slideshow_collages_hint">Photos shaped like the screen are shown on their own; the others are paired, two portraits side by side on a lying frame or two landscapes stacked on a standing one. Now and then a collage of 3 or more appears. No photo loses more than 25% of its area.</string>
 
-    <string name="web_enabled">Web server enabled</string>
-    <string name="web_credentials_not_set">Username and password: not set</string>
-    <string name="web_credentials_set">Username: %1$s</string>
-    <string name="web_set_credentials">Set / reset username and password</string>
+    <string name="web_enabled">Allow access from phones and computers</string>
+    <string name="web_credentials_not_set">No username and password set yet.</string>
+    <string name="web_credentials_set">Sign in with username: %1$s</string>
+    <string name="web_set_credentials">Change username or password</string>
     <string name="web_needs_credentials">Set a username and password first.</string>
-    <string name="web_status_stopped">Stopped</string>
     <string name="web_status_waiting">Waiting for Wi-Fi…</string>
-    <string name="web_status_running">Running at %1$s</string>
-    <string name="web_status_error">Error: %1$s</string>
-    <string name="web_qr_description">QR code to sign in from a phone</string>
-    <string name="web_qr_hint">Scan with your phone\'s camera to sign in without a password. The code works once and changes after each use or every few minutes.</string>
+    <string name="web_summary_running">Scan the QR code or open %1$s</string>
+    <string name="web_summary_off">Off</string>
+    <string name="web_summary_needs_wifi">Connect the frame to Wi-Fi first</string>
+    <string name="web_summary_error">Could not start</string>
+    <string name="web_off">Access from phones and computers is turned off. Turn it on below.</string>
+    <string name="web_needs_wifi">Connect the frame to Wi-Fi to add and delete photos from your phone or computer.</string>
+    <string name="web_error">Photo management could not start: %1$s</string>
+    <string name="web_starting">Starting…</string>
+    <string name="web_qr_title">Scan with your phone</string>
+    <string name="web_qr_description">QR code to manage photos from a phone</string>
+    <string name="web_qr_hint">Opens the photo page and signs you in without a password, to add or delete photos. The code works once and changes after each use.</string>
+    <string name="web_address_intro">Or open this address in a browser on the same Wi-Fi:</string>
 
     <string name="credentials_title">Web username and password</string>
     <string name="credentials_hint">Anyone at the frame can reset these. Saving logs out all open web sessions.</string>

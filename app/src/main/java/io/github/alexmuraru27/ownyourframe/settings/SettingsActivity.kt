@@ -6,11 +6,17 @@ import android.app.TimePickerDialog
 import android.app.admin.DevicePolicyManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -34,7 +40,6 @@ import io.github.alexmuraru27.ownyourframe.slideshow.Collages
 import io.github.alexmuraru27.ownyourframe.slideshow.SlideshowActivity
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import io.github.alexmuraru27.ownyourframe.web.ServerStatus
-import io.github.alexmuraru27.ownyourframe.web.WebApp
 import io.github.alexmuraru27.ownyourframe.web.WebServerService
 import io.github.alexmuraru27.ownyourframe.web.WifiAddress
 
@@ -47,8 +52,8 @@ class SettingsActivity : Activity()
     private class Page(val rowId: Int, val pageId: Int, val iconRes: Int, val titleRes: Int)
 
     private val pages = listOf(
+        Page(R.id.row_web, R.id.page_web, R.drawable.ic_photo_library, R.string.section_web),
         Page(R.id.row_network, R.id.page_network, R.drawable.ic_wifi, R.string.section_network),
-        Page(R.id.row_web, R.id.page_web, R.drawable.ic_public, R.string.section_web),
         Page(R.id.row_slideshow, R.id.page_slideshow, R.drawable.ic_slideshow, R.string.section_slideshow),
         Page(R.id.row_display, R.id.page_display, R.drawable.ic_brightness, R.string.section_display),
         Page(R.id.row_widgets, R.id.page_widgets, R.drawable.ic_widgets, R.string.section_widgets),
@@ -63,10 +68,13 @@ class SettingsActivity : Activity()
     private var currentPage: View? = null
     private lateinit var storageStatus: TextView
     private lateinit var storageGrant: Button
-    private lateinit var networkStatus: TextView
-    private lateinit var networkAddress: TextView
+    private lateinit var networkWifiState: TextView
+    private lateinit var networkInternetState: TextView
     private lateinit var webEnabled: Switch
-    private lateinit var webStatus: TextView
+    private lateinit var webUnavailable: View
+    private lateinit var webUnavailableText: TextView
+    private lateinit var webOpenWifi: View
+    private lateinit var webAddress: TextView
     private lateinit var webCredentials: TextView
     private lateinit var webQrGroup: View
     private lateinit var webQr: ImageView
@@ -78,8 +86,21 @@ class SettingsActivity : Activity()
     private lateinit var sleepAtButton: Button
     private lateinit var wakeAtButton: Button
     private var resumed = false
+    private var openedDirectly = false
 
     private val statusListener = Runnable { refreshWebSection() }
+    private val networkCallback = object : ConnectivityManager.NetworkCallback()
+    {
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities)
+        {
+            runOnUiThread { refreshNetworkSection() }
+        }
+
+        override fun onLost(network: Network)
+        {
+            runOnUiThread { refreshNetworkSection() }
+        }
+    }
     private val rotateQuickLogin = Runnable { showNewQuickLoginCode() }
     private val quickLoginUsed = Runnable { runOnUiThread { showNewQuickLoginCode() } }
 
@@ -95,10 +116,13 @@ class SettingsActivity : Activity()
         setUpTree()
         storageStatus = findViewById(R.id.storage_status)
         storageGrant = findViewById(R.id.storage_grant)
-        networkStatus = findViewById(R.id.network_status)
-        networkAddress = findViewById(R.id.network_address)
+        networkWifiState = findViewById(R.id.network_wifi_state)
+        networkInternetState = findViewById(R.id.network_internet_state)
         webEnabled = findViewById(R.id.web_enabled)
-        webStatus = findViewById(R.id.web_status)
+        webUnavailable = findViewById(R.id.web_unavailable)
+        webUnavailableText = findViewById(R.id.web_unavailable_text)
+        webOpenWifi = findViewById(R.id.web_open_wifi)
+        webAddress = findViewById(R.id.web_address)
         webCredentials = findViewById(R.id.web_credentials)
         webQrGroup = findViewById(R.id.web_qr_group)
         webQr = findViewById(R.id.web_qr)
@@ -110,6 +134,7 @@ class SettingsActivity : Activity()
         setUpDisplayControls()
         WidgetsPage(this, app) { summary -> setSummary(R.id.row_widgets, summary) }
         findViewById<Button>(R.id.network_wifi).setOnClickListener { Navigation.openWifi(this) }
+        webOpenWifi.setOnClickListener { Navigation.openWifi(this) }
         webEnabled.setOnClickListener { onWebSwitchClicked() }
         findViewById<Button>(R.id.web_set_credentials).setOnClickListener {
             CredentialsDialog(this, app.credentials.username) { onCredentialsSaved() }.show()
@@ -125,6 +150,11 @@ class SettingsActivity : Activity()
             exitButton.visibility = View.GONE
         }
         setSummary(R.id.row_maintenance, getString(R.string.maintenance_summary))
+        if (intent.getBooleanExtra(EXTRA_OPEN_PHOTOS, false))
+        {
+            openedDirectly = true
+            openPage(pages.first { it.pageId == R.id.page_web })
+        }
     }
 
     private fun setUpTree()
@@ -149,9 +179,14 @@ class SettingsActivity : Activity()
         refreshQuickLogin()
     }
 
-    /** Returns to the top-level list. Returns false when already there. */
+    /** Returns to the top-level list. Returns false when already there, or when the page was opened directly. */
     private fun closePage(): Boolean
     {
+        if (openedDirectly)
+        {
+            // Opened from the slideshow's Manage photos button: going back returns to the slideshow.
+            return false
+        }
         val view = currentPage ?: return false
         view.visibility = View.GONE
         rootMenu.visibility = View.VISIBLE
@@ -161,7 +196,7 @@ class SettingsActivity : Activity()
         return true
     }
 
-    private fun setSummary(rowId: Int, text: String)
+    private fun setSummary(rowId: Int, text: CharSequence)
     {
         findViewById<View>(rowId).findViewById<TextView>(R.id.row_summary).text = text
     }
@@ -171,6 +206,7 @@ class SettingsActivity : Activity()
         super.onResume()
         resumed = true
         ServerStatus.addListener(statusListener)
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networkCallback)
         app.quickLogin.onUsed = quickLoginUsed
         rescan()
         refreshNetworkSection()
@@ -184,11 +220,12 @@ class SettingsActivity : Activity()
         super.onPause()
         resumed = false
         ServerStatus.removeListener(statusListener)
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
         app.quickLogin.onUsed = null
         hideQuickLogin()
     }
 
-    /** The QR login code exists only while the Web server page is on screen and the server is running. */
+    /** The QR login code exists only while the Manage photos page is on screen and the server is running. */
     private fun refreshQuickLogin()
     {
         val webPageOpen = currentPage?.id == R.id.page_web
@@ -528,17 +565,47 @@ class SettingsActivity : Activity()
 
     private fun refreshNetworkSection()
     {
-        val wifi = WifiAddress.current(this)
-        if (wifi == null)
+        val wifiUp = WifiAddress.current(this) != null
+        val internetUp = hasInternet()
+        networkWifiState.text = status(wifiUp, R.string.network_connected, R.string.network_not_connected)
+        networkInternetState.text = status(internetUp, R.string.network_internet_ok, R.string.network_internet_none)
+        if (!wifiUp)
         {
-            networkAddress.text = getString(R.string.network_no_address)
-            networkStatus.text = getString(R.string.network_disconnected)
-            setSummary(R.id.row_network, getString(R.string.network_summary_disconnected))
-            return
+            setSummary(R.id.row_network, dotted(getString(R.string.network_summary_disconnected), R.color.status_bad))
         }
-        networkAddress.text = wifi.url(WebApp.PORT)
-        setSummary(R.id.row_network, wifi.url(WebApp.PORT))
-        networkStatus.text = getString(R.string.network_connected, wifi.hostAddress, WebApp.PORT)
+        else if (!internetUp)
+        {
+            setSummary(R.id.row_network, dotted(getString(R.string.network_summary_no_internet), R.color.status_warn))
+        }
+        else
+        {
+            setSummary(R.id.row_network, dotted(getString(R.string.network_summary_ok), R.color.status_ok))
+        }
+    }
+
+    /** True when Android has confirmed the current network reaches the Internet. */
+    private fun hasInternet(): Boolean
+    {
+        val connectivity = getSystemService(ConnectivityManager::class.java)
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    private fun status(ok: Boolean, okText: Int, badText: Int): CharSequence
+    {
+        if (ok)
+        {
+            return dotted(getString(okText), R.color.status_ok)
+        }
+        return dotted(getString(badText), R.color.status_bad)
+    }
+
+    /** [text] after a coloured status dot. */
+    private fun dotted(text: String, colorRes: Int): CharSequence
+    {
+        val result = SpannableString("●  $text")
+        result.setSpan(ForegroundColorSpan(getColor(colorRes)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return result
     }
 
     private fun onWebSwitchClicked()
@@ -561,6 +628,7 @@ class SettingsActivity : Activity()
         refreshWebSection()
     }
 
+    /** The Manage photos page: the QR code and address when it can be used, otherwise why not. */
     private fun refreshWebSection()
     {
         webEnabled.isChecked = app.settings.webServerEnabled
@@ -575,16 +643,46 @@ class SettingsActivity : Activity()
             webCredentials.text = getString(R.string.web_credentials_set, username)
         }
 
-        webStatus.text = when (ServerStatus.state)
+        val url = ServerStatus.url
+        if (ServerStatus.state == ServerStatus.State.RUNNING && url != null)
         {
-            ServerStatus.State.STOPPED -> getString(R.string.web_status_stopped)
-            ServerStatus.State.WAITING_FOR_WIFI -> getString(R.string.web_status_waiting)
-            ServerStatus.State.RUNNING -> getString(R.string.web_status_running, ServerStatus.url ?: "")
-            ServerStatus.State.ERROR -> getString(R.string.web_status_error, ServerStatus.error ?: "")
+            webAddress.text = url
+            webUnavailable.visibility = View.GONE
+            setSummary(R.id.row_web, getString(R.string.web_summary_running, url.removePrefix("http://")))
         }
-        setSummary(R.id.row_web, webStatus.text.toString())
+        else
+        {
+            showWebUnavailable()
+        }
         refreshNetworkSection()
         refreshQuickLogin()
+    }
+
+    private fun showWebUnavailable()
+    {
+        webUnavailable.visibility = View.VISIBLE
+        webOpenWifi.visibility = View.GONE
+        if (!app.settings.webServerEnabled)
+        {
+            webUnavailableText.setText(R.string.web_off)
+            setSummary(R.id.row_web, getString(R.string.web_summary_off))
+        }
+        else if (ServerStatus.state == ServerStatus.State.WAITING_FOR_WIFI)
+        {
+            webUnavailableText.setText(R.string.web_needs_wifi)
+            webOpenWifi.visibility = View.VISIBLE
+            setSummary(R.id.row_web, getString(R.string.web_summary_needs_wifi))
+        }
+        else if (ServerStatus.state == ServerStatus.State.ERROR)
+        {
+            webUnavailableText.text = getString(R.string.web_error, ServerStatus.error ?: "")
+            setSummary(R.id.row_web, getString(R.string.web_summary_error))
+        }
+        else
+        {
+            webUnavailableText.setText(R.string.web_starting)
+            setSummary(R.id.row_web, getString(R.string.web_starting))
+        }
     }
 
     private fun refreshDeviceInfo()
@@ -606,6 +704,8 @@ class SettingsActivity : Activity()
     companion object
     {
         private const val REQUEST_SLEEP_ADMIN = 1
+        /** Opens straight on the Manage photos page (the slideshow menu's shortcut). */
+        const val EXTRA_OPEN_PHOTOS = "open_photos"
         // Well inside QuickLogin.VALID_MILLIS, so the code on screen always still works.
         private const val QR_ROTATE_MILLIS = 4L * 60L * 1000L
     }

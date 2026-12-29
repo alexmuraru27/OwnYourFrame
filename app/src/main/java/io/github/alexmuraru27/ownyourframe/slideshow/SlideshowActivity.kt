@@ -122,6 +122,10 @@ class SlideshowActivity : Activity()
             hideOverlay()
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        findViewById<View>(R.id.photos_button).setOnClickListener {
+            hideOverlay()
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_PHOTOS, true))
+        }
 
         val gestures = GestureDetector(this, TapListener())
         root = findViewById(R.id.root)

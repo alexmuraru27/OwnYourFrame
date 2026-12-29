@@ -68,12 +68,12 @@ class WebApp(
         }
     }
 
-    /** Opened by scanning the QR code on the frame's Web server settings page. */
+    /** Opened by scanning the QR code on the frame's Manage photos page. */
     private fun quickLogin(request: HttpRequest): HttpResponse
     {
         if (!app.quickLogin.consume(request.queryParam("code")))
         {
-            val message = "This QR code was already used or has expired. Open Settings › Web server on the frame to get a new one."
+            val message = "This QR code was already used or has expired. Tap the frame, then Manage photos, to get a new one."
             return HttpResponse.html(401, WebPages.login(message))
         }
         val session = app.sessions.create()

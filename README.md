@@ -1,6 +1,8 @@
 # OwnYourFrame
 
-A private, local-only photo frame app for Android-based digital frames. It shows a slideshow of the photos at the root of the SD card and lets you upload and delete photos from a browser on your home network. It needs no account, no cloud and no app on your phone.
+A private photo frame app for Android-based digital frames, replacing the vendor's cloud app as the frame's home screen. It shows a slideshow of the photos on the SD card, with layouts that adapt to how the frame stands and an optional clock and weather widget. Photos are added and deleted from a phone or computer on the same Wi-Fi network: scan the QR code on the frame and the browser opens signed in.
+
+Your photos never leave your home network. There is no account, no cloud and no app to install; the only Internet connection is the weather forecast, which can be turned off.
 
 ## Target device
 
@@ -49,7 +51,7 @@ The script installs the debug APK and:
 3. Grants All files access, "Modify system settings" and "Display over other apps".
 4. Sets the default web login `home` / `password` (an existing login is kept) and turns the web server on.
 
-Options: `-Apk <file>`, `-WebUser <name>`, `-WebPassword <password>`. **Change the default password** in Settings → Web server.
+Options: `-Apk <file>`, `-WebUser <name>`, `-WebPassword <password>`. **Change the default password** in Settings → Manage photos.
 
 ## Use
 
@@ -58,7 +60,7 @@ Options: `-Apk <file>`, `-WebUser <name>`, `-WebPassword <password>`. **Change t
 | Action | Result |
 | --- | --- |
 | Swipe left / right | Next / previous slide |
-| Tap | Menu with **Settings** |
+| Tap | Menu with **Manage photos** and **Settings** |
 | Press and hold the clock, then drag | Moves the clock and weather widget |
 | Turn the frame upright or flat | Layouts switch to the new shape from the next slide |
 
@@ -66,8 +68,8 @@ Options: `-Apk <file>`, `-WebUser <name>`, `-WebPassword <password>`. **Change t
 
 | Page | What it does |
 | --- | --- |
-| Network | Frame address for the web interface; opens Wi-Fi settings |
-| Web server | Turns the web server on or off, sets the username and password, and shows a sign-in QR code |
+| Manage photos | QR code and address for adding and deleting photos from a phone or computer; username and password; on/off switch |
+| Wi-Fi | Wi-Fi and Internet status (green / yellow / red); opens Wi-Fi settings |
 | Slideshow | Time per slide, fill the screen, shuffle, collages and their maximum size (2–5) |
 | Display | Brightness; sleep mode that turns the screen off and on at set times |
 | Widgets | Clock and weather on or off, style (Classic, Card, Compact bar, Big clock), time, date, time zone, weather city and °C / °F |
@@ -79,7 +81,7 @@ The weather city defaults to the city of the frame's time zone and can be change
 
 ### From a phone or PC
 
-1. Open the address shown in Settings → Network (for example `http://192.168.1.50:8080`), or scan the QR code in Settings → Web server to sign in without a password. Each QR code works once; sessions end after 2 hours without activity, on sign-out, or when the password is changed on the frame.
+1. On the frame, tap the slideshow, then **Manage photos**. Scan the QR code with the phone's camera to sign in without a password, or open the address shown there (for example `http://192.168.1.50:8080`) and sign in with the username and password. Each QR code works once; sessions end after 2 hours without activity, on sign-out, or when the password is changed on the frame.
 2. **Upload**: drop photos on the page or choose them (up to 50 MB each). Photos already on the frame are skipped; one progress bar shows the whole batch.
 3. **Browse**: 60 photos per page; tap a photo to view it full size.
 4. **Delete**: select photos, then delete them from the bar at the bottom.

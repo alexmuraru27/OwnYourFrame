@@ -20,11 +20,11 @@
             android:padding="0dp">
 
             <include
-                android:id="@+id/row_network"
+                android:id="@+id/row_web"
                 layout="@layout/settings_row" />
 
             <include
-                android:id="@+id/row_web"
+                android:id="@+id/row_network"
                 layout="@layout/settings_row" />
 
             <include
@@ -57,14 +57,50 @@
             style="@style/OwnYourFrame.Card"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/network_address"
-                style="@style/OwnYourFrame.Highlight" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/network_status"
-                style="@style/OwnYourFrame.Body"
-                android:textIsSelectable="true" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/network_wifi_label"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/network_wifi_state"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/network_internet_label"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/network_internet_state"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="16sp" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/network_wifi"
@@ -72,54 +108,104 @@
                 android:text="@string/network_wifi" />
         </LinearLayout>
 
+        <!-- Adding photos from a phone or computer: what to do comes first, the on/off switch last. -->
         <LinearLayout
             android:id="@+id/page_web"
             style="@style/OwnYourFrame.Card"
             android:visibility="gone">
 
-            <Switch
-                android:id="@+id/web_enabled"
-                style="@style/OwnYourFrame.Switch"
-                android:text="@string/web_enabled" />
+            <LinearLayout
+                android:id="@+id/web_unavailable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/web_status"
-                style="@style/OwnYourFrame.Body" />
+                <TextView
+                    android:id="@+id/web_unavailable_text"
+                    style="@style/OwnYourFrame.Highlight"
+                    android:textIsSelectable="false" />
 
-            <TextView
-                android:id="@+id/web_credentials"
-                style="@style/OwnYourFrame.Body" />
-
-            <Button
-                android:id="@+id/web_set_credentials"
-                style="@style/OwnYourFrame.Button.Secondary"
-                android:text="@string/web_set_credentials" />
+                <Button
+                    android:id="@+id/web_open_wifi"
+                    style="@style/OwnYourFrame.Button"
+                    android:text="@string/network_wifi" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/web_qr_group"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginBottom="16dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
 
                 <ImageView
                     android:id="@+id/web_qr"
-                    android:layout_width="200dp"
-                    android:layout_height="200dp"
+                    android:layout_width="240dp"
+                    android:layout_height="240dp"
                     android:background="@android:color/white"
                     android:contentDescription="@string/web_qr_description"
-                    android:padding="8dp" />
+                    android:padding="10dp" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="28dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/OwnYourFrame.Highlight"
+                        android:text="@string/web_qr_title"
+                        android:textIsSelectable="false" />
+
+                    <TextView
+                        style="@style/OwnYourFrame.Body"
+                        android:text="@string/web_qr_hint"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        style="@style/OwnYourFrame.Body"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="0dp"
+                        android:text="@string/web_address_intro" />
+
+                    <TextView
+                        android:id="@+id/web_address"
+                        style="@style/OwnYourFrame.Highlight"
+                        android:layout_marginBottom="0dp"
+                        android:textColor="@color/accent" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/web_credentials"
                     style="@style/OwnYourFrame.Body"
                     android:layout_width="0dp"
-                    android:layout_marginStart="24dp"
                     android:layout_marginBottom="0dp"
-                    android:layout_weight="1"
-                    android:text="@string/web_qr_hint" />
+                    android:layout_weight="1" />
+
+                <Button
+                    android:id="@+id/web_set_credentials"
+                    style="@style/OwnYourFrame.Button.Secondary"
+                    android:layout_marginEnd="0dp"
+                    android:text="@string/web_set_credentials" />
             </LinearLayout>
+
+            <Switch
+                android:id="@+id/web_enabled"
+                style="@style/OwnYourFrame.Switch"
+                android:layout_marginTop="16dp"
+                android:text="@string/web_enabled" />
         </LinearLayout>
 
         <LinearLayout

@@ -67,6 +67,19 @@
             android:padding="12dp">
 
             <LinearLayout
+                android:id="@+id/photos_button"
+                style="@style/OwnYourFrame.Control">
+
+                <ImageView
+                    style="@style/OwnYourFrame.ControlIcon"
+                    android:src="@drawable/ic_photo_library" />
+
+                <TextView
+                    style="@style/OwnYourFrame.ControlLabel"
+                    android:text="@string/section_web" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/settings_button"
                 style="@style/OwnYourFrame.Control">
 
