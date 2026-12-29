@@ -61,6 +61,7 @@ class WebApp(
         {
             "GET /static/app.js" -> asset("web/app.js", "text/javascript; charset=utf-8")
             "GET /static/style.css" -> asset("web/style.css", "text/css; charset=utf-8")
+            "GET /static/icon.svg" -> asset("web/icon.svg", "image/svg+xml")
             "GET /login" -> HttpResponse.html(200, WebPages.login(null))
             "POST /login" -> login(request)
             else -> null
@@ -220,9 +221,9 @@ class WebApp(
         val deleted = request.queryParam("deleted")?.toIntOrNull() ?: return null
         if (deleted == 1)
         {
-            return "Deleted 1 photo."
+            return "1 photo deleted"
         }
-        return "Deleted $deleted photos."
+        return "$deleted photos deleted"
     }
 
     private fun cardProblem(status: PhotoLibrary.Status): String

@@ -20,86 +20,113 @@ object WebPages
         val cardProblem: String?
     )
 
+    private const val UPLOAD_ICON =
+        "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 " +
+            "5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 " +
+            "13v4h-4v-4H7l5-5 5 5h-3z\"/></svg>"
+
     fun login(error: String?): String
     {
         val body = StringBuilder()
-        body.append("<main class=\"login\"><h1>OwnYourFrame</h1>")
+        body.append("<main class=\"login-page\"><form class=\"card login-card\" method=\"post\" action=\"/login\">")
+        body.append("<img class=\"login-logo\" src=\"/static/icon.svg\" alt=\"\">")
+        body.append("<h1>OwnYourFrame</h1>")
+        body.append("<p class=\"muted\">Sign in to manage the photos on your frame.</p>")
         if (error != null)
         {
-            body.append("<p class=\"error\">").append(escape(error)).append("</p>")
+            body.append("<p class=\"alert\" role=\"alert\">").append(escape(error)).append("</p>")
         }
         body.append(
-            "<form method=\"post\" action=\"/login\">" +
-                "<label>Username<input name=\"username\" autocomplete=\"username\" required></label>" +
-                "<label>Password<input name=\"password\" type=\"password\" autocomplete=\"current-password\" required></label>" +
-                "<button type=\"submit\">Log in</button>" +
+            "<label class=\"field\"><span>Username</span>" +
+                "<input name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" required autofocus></label>" +
+                "<label class=\"field\"><span>Password</span>" +
+                "<input name=\"password\" type=\"password\" autocomplete=\"current-password\" required></label>" +
+                "<button class=\"btn primary wide\" type=\"submit\">Sign in</button>" +
                 "</form></main>"
         )
-        return layout("OwnYourFrame — Log in", null, body.toString())
+        return layout("OwnYourFrame — Sign in", null, body.toString())
     }
 
     fun gallery(model: GalleryModel): String
     {
         val body = StringBuilder()
-        body.append("<header><h1>OwnYourFrame</h1><form method=\"post\" action=\"/logout\">")
-        body.append(csrfField(model.csrfToken))
-        body.append("<span>").append(escape(model.username)).append("</span> <button type=\"submit\">Log out</button></form></header>")
-
-        body.append("<main>")
+        appendTopBar(body, model)
+        body.append("<main class=\"content\">")
         if (model.notice != null)
         {
-            body.append("<p class=\"notice\">").append(escape(model.notice)).append("</p>")
+            body.append("<div class=\"toast\" role=\"status\">").append(escape(model.notice)).append("</div>")
         }
         if (model.cardProblem != null)
         {
-            body.append("<p class=\"error\">").append(escape(model.cardProblem)).append("</p></main>")
+            body.append("<section class=\"card empty\"><h2>SD card unavailable</h2><p class=\"muted\">")
+                .append(escape(model.cardProblem)).append("</p></section></main>")
             return layout("OwnYourFrame", model.csrfToken, body.toString())
         }
 
         appendUpload(body)
-        body.append("<p class=\"summary\">").append(model.totalPhotos).append(" photos · ")
-            .append(escape(Formats.bytes(model.freeBytes))).append(" free</p>")
         appendGallery(body, model)
         appendPager(body, model)
         body.append("</main>")
+        appendLightbox(body)
         return layout("OwnYourFrame", model.csrfToken, body.toString())
+    }
+
+    private fun appendTopBar(body: StringBuilder, model: GalleryModel)
+    {
+        body.append("<header class=\"topbar\"><div class=\"brand\"><img src=\"/static/icon.svg\" alt=\"\">OwnYourFrame</div>")
+        if (model.cardProblem == null)
+        {
+            body.append("<div class=\"stats\"><span class=\"chip\">").append(model.totalPhotos).append(photoWord(model.totalPhotos))
+                .append("</span><span class=\"chip\">").append(escape(Formats.bytes(model.freeBytes))).append(" free</span></div>")
+        }
+        body.append("<form class=\"account\" method=\"post\" action=\"/logout\">")
+        body.append(csrfField(model.csrfToken))
+        body.append("<span class=\"user\">").append(escape(model.username)).append("</span>")
+        body.append("<button class=\"btn ghost\" type=\"submit\">Log out</button></form></header>")
     }
 
     private fun appendUpload(body: StringBuilder)
     {
-        body.append(
-            "<section class=\"upload\">" +
-                "<label id=\"drop-zone\" class=\"drop-zone\">" +
-                "<input id=\"file-input\" type=\"file\" multiple accept=\"image/jpeg,image/png,image/webp\">" +
-                "<span>Tap to choose photos, or drop them here</span></label>" +
-                "<ul id=\"upload-list\" class=\"upload-list\"></ul></section>"
-        )
+        body.append("<section class=\"card upload\">")
+        body.append("<input id=\"file-input\" type=\"file\" multiple accept=\"image/jpeg,image/png,image/webp\" hidden>")
+        body.append("<button id=\"drop-zone\" class=\"drop-zone\" type=\"button\">").append(UPLOAD_ICON)
+        body.append("<strong>Add photos</strong><span>Tap to choose, or drop them here</span>")
+        body.append("<small>JPEG, PNG or WebP · up to 50 MB each</small></button>")
+        body.append("<ul id=\"upload-list\" class=\"upload-list\"></ul></section>")
     }
 
     private fun appendGallery(body: StringBuilder, model: GalleryModel)
     {
         if (model.items.isEmpty())
         {
-            body.append("<p>No photos on the card yet.</p>")
+            body.append("<section class=\"card empty\"><h2>No photos yet</h2>")
+            body.append("<p class=\"muted\">Add photos above and they appear on the frame within seconds.</p></section>")
             return
         }
         body.append("<form id=\"delete-form\" method=\"post\" action=\"/delete\">")
         body.append(csrfField(model.csrfToken))
         body.append("<input type=\"hidden\" name=\"page\" value=\"").append(model.page).append("\">")
-        body.append("<div class=\"toolbar\"><label><input type=\"checkbox\" id=\"select-all\"> Select all on this page</label>")
-        body.append("<button type=\"submit\" class=\"danger\">Delete selected</button></div>")
+        body.append("<div class=\"section-head\"><h2>Photos</h2>")
+        body.append("<label class=\"select-all\"><input type=\"checkbox\" id=\"select-all\"> Select all on this page</label></div>")
         body.append("<ul class=\"grid\">")
         for (item in model.items)
         {
             val encoded = encode(item.name)
             val escaped = escape(item.name)
-            body.append("<li><a href=\"/photo?name=").append(encoded).append("\" target=\"_blank\" rel=\"noopener\">")
+            body.append("<li class=\"tile\">")
+            body.append("<a class=\"photo-link\" href=\"/photo?name=").append(encoded).append("\" data-name=\"").append(escaped).append("\">")
             body.append("<img loading=\"lazy\" alt=\"").append(escaped).append("\" src=\"/thumb?name=").append(encoded)
                 .append("&amp;v=").append(item.lastModified).append("\"></a>")
-            body.append("<label><input type=\"checkbox\" name=\"name\" value=\"").append(escaped).append("\"> ")
-                .append(escaped).append("</label></li>")
+            body.append("<label class=\"pick\" title=\"Select\"><input type=\"checkbox\" name=\"name\" value=\"").append(escaped)
+                .append("\"><span class=\"check\" aria-hidden=\"true\"></span><span class=\"sr-only\">Select ").append(escaped)
+                .append("</span></label>")
+            body.append("<span class=\"caption\">").append(escaped).append("</span></li>")
         }
-        body.append("</ul></form>")
+        body.append("</ul>")
+        body.append("<div id=\"action-bar\" class=\"action-bar\" hidden><span id=\"selected-count\">0 selected</span>")
+        body.append("<button id=\"clear-selection\" class=\"btn ghost\" type=\"button\">Cancel</button>")
+        body.append("<button class=\"btn danger\" type=\"submit\">Delete</button></div>")
+        body.append("</form>")
     }
 
     private fun appendPager(body: StringBuilder, model: GalleryModel)
@@ -108,17 +135,29 @@ object WebPages
         {
             return
         }
-        body.append("<nav class=\"pager\">")
+        body.append("<nav class=\"pager\" aria-label=\"Pages\">")
         if (model.page > 0)
         {
-            body.append("<a href=\"/?page=").append(model.page - 1).append("\">‹ Previous</a>")
+            body.append("<a class=\"btn ghost\" href=\"/?page=").append(model.page - 1).append("\">‹ Previous</a>")
         }
-        body.append("<span>Page ").append(model.page + 1).append(" of ").append(model.pageCount).append("</span>")
+        body.append("<span class=\"muted\">Page ").append(model.page + 1).append(" of ").append(model.pageCount).append("</span>")
         if (model.page < model.pageCount - 1)
         {
-            body.append("<a href=\"/?page=").append(model.page + 1).append("\">Next ›</a>")
+            body.append("<a class=\"btn ghost\" href=\"/?page=").append(model.page + 1).append("\">Next ›</a>")
         }
         body.append("</nav>")
+    }
+
+    private fun appendLightbox(body: StringBuilder)
+    {
+        body.append(
+            "<div id=\"lightbox\" class=\"lightbox\" hidden role=\"dialog\" aria-modal=\"true\" aria-label=\"Photo viewer\">" +
+                "<button class=\"lb-btn lb-close\" type=\"button\" aria-label=\"Close\">×</button>" +
+                "<button class=\"lb-btn lb-prev\" type=\"button\" aria-label=\"Previous photo\">‹</button>" +
+                "<img id=\"lightbox-image\" alt=\"\">" +
+                "<button class=\"lb-btn lb-next\" type=\"button\" aria-label=\"Next photo\">›</button>" +
+                "<div id=\"lightbox-caption\" class=\"lb-caption\"></div></div>"
+        )
     }
 
     private fun layout(title: String, csrfToken: String?, body: String): String
@@ -126,16 +165,27 @@ object WebPages
         val html = StringBuilder()
         html.append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">")
         html.append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+        html.append("<meta name=\"theme-color\" content=\"#101316\">")
         if (csrfToken != null)
         {
             html.append("<meta name=\"csrf\" content=\"").append(escape(csrfToken)).append("\">")
         }
         html.append("<title>").append(escape(title)).append("</title>")
+        html.append("<link rel=\"icon\" href=\"/static/icon.svg\" type=\"image/svg+xml\">")
         html.append("<link rel=\"stylesheet\" href=\"/static/style.css\">")
         html.append("<script src=\"/static/app.js\" defer></script></head><body>")
         html.append(body)
         html.append("</body></html>")
         return html.toString()
+    }
+
+    private fun photoWord(count: Int): String
+    {
+        if (count == 1)
+        {
+            return " photo"
+        }
+        return " photos"
     }
 
     private fun csrfField(token: String): String

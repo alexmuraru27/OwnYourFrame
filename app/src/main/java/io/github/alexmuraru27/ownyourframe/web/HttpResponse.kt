@@ -88,7 +88,7 @@ class HttpResponse private constructor(
     {
         const val STREAM_BUFFER_BYTES = 64 * 1024
         private const val CONTENT_SECURITY_POLICY =
-            "default-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; " +
+            "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; " +
                 "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 
         fun html(status: Int, html: String): HttpResponse

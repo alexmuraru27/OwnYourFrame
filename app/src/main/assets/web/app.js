@@ -8,21 +8,37 @@
     var uploadList = document.getElementById('upload-list');
     var deleteForm = document.getElementById('delete-form');
     var selectAll = document.getElementById('select-all');
+    var actionBar = document.getElementById('action-bar');
+    var selectedCount = document.getElementById('selected-count');
+    var clearSelection = document.getElementById('clear-selection');
+    var lightbox = document.getElementById('lightbox');
 
-    function setRow(row, text, state)
+    // ---- Upload -------------------------------------------------------------
+
+    function createRow(file)
     {
-        row.textContent = text;
-        row.className = state || '';
+        var row = document.createElement('li');
+        var name = document.createElement('span');
+        var status = document.createElement('span');
+        var progress = document.createElement('progress');
+        name.className = 'file-name';
+        name.textContent = file.name;
+        status.className = 'status';
+        status.textContent = 'Waiting';
+        progress.max = 100;
+        progress.value = 0;
+        row.appendChild(name);
+        row.appendChild(status);
+        row.appendChild(progress);
+        uploadList.appendChild(row);
+        return { row: row, status: status, progress: progress };
     }
 
     function uploadOne(file)
     {
         return new Promise(function (resolve)
         {
-            var row = document.createElement('li');
-            uploadList.appendChild(row);
-            setRow(row, file.name + ' — waiting');
-
+            var ui = createRow(file);
             var request = new XMLHttpRequest();
             request.open('POST', '/upload?name=' + encodeURIComponent(file.name));
             request.setRequestHeader('X-CSRF-Token', csrfMeta.content);
@@ -31,48 +47,72 @@
             {
                 if (event.lengthComputable)
                 {
-                    setRow(row, file.name + ' — ' + Math.round(event.loaded * 100 / event.total) + '%');
+                    var percent = Math.round(event.loaded * 100 / event.total);
+                    ui.progress.value = percent;
+                    ui.status.textContent = percent + '%';
                 }
             };
             request.onload = function ()
             {
+                ui.progress.value = 100;
                 if (request.status === 200)
                 {
-                    setRow(row, file.name + ' — saved as ' + request.responseText, 'ok');
+                    ui.row.className = 'ok';
+                    ui.status.textContent = 'Saved';
                     resolve(true);
                 }
                 else
                 {
-                    setRow(row, file.name + ' — failed: ' + request.responseText, 'error');
+                    ui.row.className = 'error';
+                    ui.status.textContent = request.responseText || 'Failed';
                     resolve(false);
                 }
             };
             request.onerror = function ()
             {
-                setRow(row, file.name + ' — failed: connection lost', 'error');
+                ui.row.className = 'error';
+                ui.status.textContent = 'Connection lost';
                 resolve(false);
             };
             request.send(file);
         });
     }
 
+    function showToast(text)
+    {
+        var toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.setAttribute('role', 'status');
+        toast.textContent = text;
+        document.body.appendChild(toast);
+        window.setTimeout(function () { toast.remove(); }, 4000);
+    }
+
     // One upload at a time keeps the frame's memory and CPU use low.
     async function uploadAll(files)
     {
-        var allSaved = true;
+        var saved = 0;
         for (var i = 0; i < files.length; i++)
         {
-            var saved = await uploadOne(files[i]);
-            allSaved = allSaved && saved;
+            if (await uploadOne(files[i]))
+            {
+                saved++;
+            }
         }
-        if (allSaved)
+        if (saved === 0)
         {
-            window.setTimeout(function () { window.location.reload(); }, 1000);
+            return;
+        }
+        showToast(saved === 1 ? '1 photo uploaded' : saved + ' photos uploaded');
+        if (saved === files.length)
+        {
+            window.setTimeout(function () { window.location.reload(); }, 1200);
         }
     }
 
-    if (fileInput)
+    if (fileInput && dropZone)
     {
+        dropZone.addEventListener('click', function () { fileInput.click(); });
         fileInput.addEventListener('change', function ()
         {
             if (fileInput.files.length > 0)
@@ -81,10 +121,6 @@
                 fileInput.value = '';
             }
         });
-    }
-
-    if (dropZone)
-    {
         dropZone.addEventListener('dragover', function (event)
         {
             event.preventDefault();
@@ -102,33 +138,136 @@
         });
     }
 
-    if (selectAll && deleteForm)
+    // ---- Selection and delete -------------------------------------------------
+
+    function boxes()
     {
-        selectAll.addEventListener('change', function ()
+        return deleteForm.querySelectorAll('input[name="name"]');
+    }
+
+    function updateSelection()
+    {
+        var all = boxes();
+        var count = 0;
+        for (var i = 0; i < all.length; i++)
         {
-            var boxes = deleteForm.querySelectorAll('input[name="name"]');
-            for (var i = 0; i < boxes.length; i++)
+            all[i].closest('.tile').classList.toggle('selected', all[i].checked);
+            if (all[i].checked)
             {
-                boxes[i].checked = selectAll.checked;
+                count++;
             }
-        });
+        }
+        selectedCount.textContent = count + ' selected';
+        actionBar.hidden = count === 0;
+        selectAll.checked = count > 0 && count === all.length;
+    }
+
+    function setAll(checked)
+    {
+        var all = boxes();
+        for (var i = 0; i < all.length; i++)
+        {
+            all[i].checked = checked;
+        }
+        updateSelection();
     }
 
     if (deleteForm)
     {
+        deleteForm.addEventListener('change', updateSelection);
+        selectAll.addEventListener('change', function () { setAll(selectAll.checked); });
+        clearSelection.addEventListener('click', function () { setAll(false); });
         deleteForm.addEventListener('submit', function (event)
         {
             var count = deleteForm.querySelectorAll('input[name="name"]:checked').length;
-            if (count === 0)
+            var question = 'Permanently delete ' + count + (count === 1 ? ' photo' : ' photos') +
+                ' from the frame\'s SD card? This cannot be undone.';
+            if (count === 0 || !window.confirm(question))
             {
                 event.preventDefault();
-                window.alert('Select the photos to delete first.');
+            }
+        });
+    }
+
+    // ---- Photo viewer ---------------------------------------------------------
+
+    if (lightbox)
+    {
+        var links = Array.prototype.slice.call(document.querySelectorAll('.photo-link'));
+        var image = document.getElementById('lightbox-image');
+        var caption = document.getElementById('lightbox-caption');
+        var current = 0;
+        var touchStartX = null;
+
+        var open = function (index)
+        {
+            current = (index + links.length) % links.length;
+            image.src = links[current].href;
+            caption.textContent = links[current].dataset.name;
+            lightbox.hidden = false;
+        };
+
+        var close = function ()
+        {
+            lightbox.hidden = true;
+            image.removeAttribute('src');
+        };
+
+        links.forEach(function (link, index)
+        {
+            link.addEventListener('click', function (event)
+            {
+                event.preventDefault();
+                open(index);
+            });
+        });
+
+        lightbox.querySelector('.lb-close').addEventListener('click', close);
+        lightbox.querySelector('.lb-prev').addEventListener('click', function () { open(current - 1); });
+        lightbox.querySelector('.lb-next').addEventListener('click', function () { open(current + 1); });
+        lightbox.addEventListener('click', function (event)
+        {
+            if (event.target === lightbox)
+            {
+                close();
+            }
+        });
+
+        document.addEventListener('keydown', function (event)
+        {
+            if (lightbox.hidden)
+            {
                 return;
             }
-            var question = 'Permanently delete ' + count + ' photo(s) from the frame\'s SD card? This cannot be undone.';
-            if (!window.confirm(question))
+            if (event.key === 'Escape')
             {
-                event.preventDefault();
+                close();
+            }
+            else if (event.key === 'ArrowLeft')
+            {
+                open(current - 1);
+            }
+            else if (event.key === 'ArrowRight')
+            {
+                open(current + 1);
+            }
+        });
+
+        lightbox.addEventListener('touchstart', function (event)
+        {
+            touchStartX = event.touches[0].clientX;
+        }, { passive: true });
+        lightbox.addEventListener('touchend', function (event)
+        {
+            if (touchStartX === null)
+            {
+                return;
+            }
+            var dx = event.changedTouches[0].clientX - touchStartX;
+            touchStartX = null;
+            if (Math.abs(dx) > 60)
+            {
+                open(dx < 0 ? current + 1 : current - 1);
             }
         });
     }
