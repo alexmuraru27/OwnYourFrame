@@ -15,6 +15,40 @@
 
     // ---- Upload -------------------------------------------------------------
 
+    // CRC32 (IEEE). The frame recomputes it after writing to the SD card, so every upload is checked end to end.
+    var CRC_TABLE = (function ()
+    {
+        var table = new Uint32Array(256);
+        for (var n = 0; n < 256; n++)
+        {
+            var c = n;
+            for (var k = 0; k < 8; k++)
+            {
+                if (c & 1)
+                {
+                    c = 0xEDB88320 ^ (c >>> 1);
+                }
+                else
+                {
+                    c = c >>> 1;
+                }
+            }
+            table[n] = c >>> 0;
+        }
+        return table;
+    })();
+
+    function crc32Hex(buffer)
+    {
+        var bytes = new Uint8Array(buffer);
+        var crc = 0xFFFFFFFF;
+        for (var i = 0; i < bytes.length; i++)
+        {
+            crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return ((crc ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0');
+    }
+
     function createRow(file)
     {
         var row = document.createElement('li');
@@ -34,14 +68,17 @@
         return { row: row, status: status, progress: progress };
     }
 
-    function uploadOne(file)
+    async function uploadOne(file)
     {
+        var ui = createRow(file);
+        ui.status.textContent = 'Checking';
+        var checksum = crc32Hex(await file.arrayBuffer());
         return new Promise(function (resolve)
         {
-            var ui = createRow(file);
             var request = new XMLHttpRequest();
             request.open('POST', '/upload?name=' + encodeURIComponent(file.name));
             request.setRequestHeader('X-CSRF-Token', csrfMeta.content);
+            request.setRequestHeader('X-Content-CRC32', checksum);
             request.setRequestHeader('Content-Type', 'application/octet-stream');
             request.upload.onprogress = function (event)
             {
@@ -50,6 +87,10 @@
                     var percent = Math.round(event.loaded * 100 / event.total);
                     ui.progress.value = percent;
                     ui.status.textContent = percent + '%';
+                    if (percent === 100)
+                    {
+                        ui.status.textContent = 'Verifying on the frame';
+                    }
                 }
             };
             request.onload = function ()
@@ -58,7 +99,7 @@
                 if (request.status === 200)
                 {
                     ui.row.className = 'ok';
-                    ui.status.textContent = 'Saved';
+                    ui.status.textContent = 'Saved · verified';
                     resolve(true);
                 }
                 else

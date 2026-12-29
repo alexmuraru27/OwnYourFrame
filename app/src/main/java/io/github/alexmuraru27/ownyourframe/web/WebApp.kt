@@ -6,9 +6,7 @@ import io.github.alexmuraru27.ownyourframe.image.ImageProbe
 import io.github.alexmuraru27.ownyourframe.storage.FileNames
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
-import java.io.InputStream
 
 /** Routes and handlers of the local web interface. */
 class WebApp(
@@ -150,6 +148,8 @@ class WebApp(
             return HttpResponse.text(403, "Invalid form token. Reload the page and try again.")
         }
         val requestedName = request.queryParam("name") ?: return HttpResponse.text(400, "Missing file name")
+        val expectedCrc = UploadIntegrity.parseCrc32(request.header(UploadIntegrity.HEADER))
+            ?: return HttpResponse.text(400, "Missing upload checksum. Reload the page and try again.")
         val length = request.contentLength
         if (length <= 0)
         {
@@ -174,9 +174,18 @@ class WebApp(
         val temp = app.library.newTempFile() ?: return HttpResponse.text(503, cardProblem(snapshot.status))
         try
         {
-            if (copy(request.body, temp) != length)
+            val written = UploadIntegrity.writeSynced(request.body, temp)
+            if (written.bytes != length)
             {
                 return HttpResponse.text(400, "The upload was incomplete")
+            }
+            if (written.crc32 != expectedCrc)
+            {
+                return HttpResponse.text(400, "The photo was corrupted on the way. Try again.")
+            }
+            if (UploadIntegrity.crc32Of(temp) != expectedCrc)
+            {
+                return HttpResponse.text(500, "The SD card did not store the photo correctly. Try again or check the card.")
             }
             val extension = ImageProbe.photoExtension(temp)
                 ?: return HttpResponse.text(415, "Only JPEG, PNG and WebP photos are supported")
@@ -233,25 +242,6 @@ class WebApp(
             return "OwnYourFrame does not have All files access. Grant it in OwnYourFrame's settings on the frame."
         }
         return "No SD card is mounted in the frame."
-    }
-
-    private fun copy(input: InputStream, target: File): Long
-    {
-        var written = 0L
-        FileOutputStream(target).use { output ->
-            val buffer = ByteArray(HttpResponse.STREAM_BUFFER_BYTES)
-            while (true)
-            {
-                val read = input.read(buffer)
-                if (read < 0)
-                {
-                    break
-                }
-                output.write(buffer, 0, read)
-                written += read
-            }
-        }
-        return written
     }
 
     private fun asset(path: String, contentType: String): HttpResponse

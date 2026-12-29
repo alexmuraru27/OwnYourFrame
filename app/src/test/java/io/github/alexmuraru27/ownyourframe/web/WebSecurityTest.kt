@@ -74,6 +74,27 @@ class WebSecurityTest
     }
 
     @Test
+    fun uploadChecksumMatchesTheStandardAndTheStoredFile()
+    {
+        assertEquals(0xCBF43926L, UploadIntegrity.parseCrc32("cbf43926"))
+        assertNull(UploadIntegrity.parseCrc32("cbf4392"))
+        assertNull(UploadIntegrity.parseCrc32("not-hex!"))
+
+        val file = java.io.File.createTempFile("upload", ".bin")
+        try
+        {
+            val written = UploadIntegrity.writeSynced(ByteArrayInputStream("123456789".toByteArray()), file)
+            assertEquals(9L, written.bytes)
+            assertEquals(0xCBF43926L, written.crc32)
+            assertEquals(written.crc32, UploadIntegrity.crc32Of(file))
+        }
+        finally
+        {
+            file.delete()
+        }
+    }
+
+    @Test
     fun throttleLocksAfterRepeatedFailuresAndResets()
     {
         var now = 0L
