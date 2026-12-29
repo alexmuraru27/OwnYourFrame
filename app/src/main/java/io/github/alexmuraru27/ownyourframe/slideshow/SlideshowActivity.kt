@@ -13,7 +13,6 @@ import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import io.github.alexmuraru27.ownyourframe.Navigation
@@ -43,7 +42,9 @@ class SlideshowActivity : Activity()
     private lateinit var messageView: TextView
     private lateinit var overlay: View
     private lateinit var pausedBadge: View
-    private lateinit var pauseButton: Button
+    private lateinit var controls: View
+    private lateinit var pauseIcon: ImageView
+    private lateinit var pauseLabel: TextView
 
     private val handler = Handler(Looper.getMainLooper())
     private val playlist = Playlist()
@@ -58,7 +59,7 @@ class SlideshowActivity : Activity()
 
     private val advanceRunnable = Runnable { show(Direction.NEXT, MAX_SKIPPED_PHOTOS) }
     private val reloadRunnable = Runnable { reload() }
-    private val hideOverlayRunnable = Runnable { overlay.visibility = View.GONE }
+    private val hideOverlayRunnable = Runnable { hideOverlay() }
     private val minSwipeDistance by lazy { MIN_SWIPE_DP * resources.displayMetrics.density }
     private val minSwipeVelocity by lazy { ViewConfiguration.get(this).scaledMinimumFlingVelocity.toFloat() }
 
@@ -73,13 +74,17 @@ class SlideshowActivity : Activity()
         messageView = findViewById(R.id.message)
         overlay = findViewById(R.id.overlay)
         pausedBadge = findViewById(R.id.paused_badge)
-        pauseButton = findViewById(R.id.pause_button)
+        controls = findViewById(R.id.controls)
+        pauseIcon = findViewById(R.id.pause_icon)
+        pauseLabel = findViewById(R.id.pause_label)
 
-        pauseButton.setOnClickListener { togglePause() }
-        findViewById<Button>(R.id.settings_button).setOnClickListener {
+        overlay.setOnClickListener { hideOverlay() }
+        findViewById<View>(R.id.pause_button).setOnClickListener { togglePause() }
+        findViewById<View>(R.id.settings_button).setOnClickListener {
+            hideOverlay()
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        findViewById<Button>(R.id.exit_button).setOnClickListener { Navigation.exitToFrameo(this) }
+        findViewById<View>(R.id.exit_button).setOnClickListener { Navigation.exitToFrameo(this) }
 
         val gestures = GestureDetector(this, TapListener())
         findViewById<View>(R.id.root).setOnTouchListener { _, event -> gestures.onTouchEvent(event) }
@@ -243,35 +248,39 @@ class SlideshowActivity : Activity()
         {
             handler.removeCallbacks(advanceRunnable)
             pausedBadge.visibility = View.VISIBLE
-            pauseButton.setText(R.string.slideshow_resume)
+            pauseLabel.setText(R.string.slideshow_resume)
+            pauseIcon.setImageResource(R.drawable.ic_play)
         }
         else
         {
             pausedBadge.visibility = View.GONE
-            pauseButton.setText(R.string.slideshow_pause)
+            pauseLabel.setText(R.string.slideshow_pause)
+            pauseIcon.setImageResource(R.drawable.ic_pause)
             scheduleAdvance()
         }
-        showOverlay()
+        hideOverlay()
     }
 
     private fun showOverlay()
     {
+        overlay.alpha = 0f
+        controls.scaleX = CONTROLS_START_SCALE
+        controls.scaleY = CONTROLS_START_SCALE
         overlay.visibility = View.VISIBLE
+        overlay.animate().alpha(1f).setDuration(OVERLAY_ANIMATION_MILLIS).start()
+        controls.animate().scaleX(1f).scaleY(1f).setDuration(OVERLAY_ANIMATION_MILLIS).start()
         handler.removeCallbacks(hideOverlayRunnable)
         handler.postDelayed(hideOverlayRunnable, OVERLAY_TIMEOUT_MILLIS)
     }
 
-    private fun toggleOverlay()
+    private fun hideOverlay()
     {
-        if (overlay.visibility == View.VISIBLE)
+        handler.removeCallbacks(hideOverlayRunnable)
+        if (overlay.visibility != View.VISIBLE)
         {
-            overlay.visibility = View.GONE
-            handler.removeCallbacks(hideOverlayRunnable)
+            return
         }
-        else
-        {
-            showOverlay()
-        }
+        overlay.animate().alpha(0f).setDuration(OVERLAY_ANIMATION_MILLIS).withEndAction { overlay.visibility = View.GONE }.start()
     }
 
     private fun showMessage(text: String)
@@ -324,10 +333,7 @@ class SlideshowActivity : Activity()
         controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
-    /**
-     * Swipe left: next photo. Swipe right: previous photo.
-     * Tap left third: previous photo. Tap right third: next photo. Tap middle: controls.
-     */
+    /** Swipe left: next photo. Swipe right: previous photo. Tap anywhere: controls. */
     private inner class TapListener : GestureDetector.SimpleOnGestureListener()
     {
         override fun onDown(e: MotionEvent): Boolean
@@ -361,19 +367,7 @@ class SlideshowActivity : Activity()
 
         override fun onSingleTapUp(e: MotionEvent): Boolean
         {
-            val width = photoViews[frontIndex].width
-            if (e.x < width / 3f)
-            {
-                show(Direction.PREVIOUS, MAX_SKIPPED_PHOTOS)
-            }
-            else if (e.x > width * 2f / 3f)
-            {
-                show(Direction.NEXT, MAX_SKIPPED_PHOTOS)
-            }
-            else
-            {
-                toggleOverlay()
-            }
+            showOverlay()
             return true
         }
     }
@@ -383,6 +377,8 @@ class SlideshowActivity : Activity()
         private const val MAX_SKIPPED_PHOTOS = 20
         private const val PROBLEM_RECHECK_MILLIS = 30_000L
         private const val OVERLAY_TIMEOUT_MILLIS = 10_000L
+        private const val OVERLAY_ANIMATION_MILLIS = 160L
+        private const val CONTROLS_START_SCALE = 0.9f
         private const val CROSSFADE_MILLIS = 900L
         private const val MIN_SWIPE_DP = 80f
     }

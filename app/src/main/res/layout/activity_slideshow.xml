@@ -54,31 +54,67 @@
         android:textSize="16sp"
         android:visibility="gone" />
 
-    <LinearLayout
+    <!-- Centred controls: tap outside the buttons to close. -->
+    <FrameLayout
         android:id="@+id/overlay"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="@drawable/bg_scrim_bottom"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:paddingTop="96dp"
-        android:paddingBottom="32dp"
+        android:layout_height="match_parent"
+        android:background="#99000000"
+        android:clickable="true"
+        android:focusable="true"
         android:visibility="gone">
 
-        <Button
-            android:id="@+id/pause_button"
-            style="@style/OwnYourFrame.OverlayButton"
-            android:text="@string/slideshow_pause" />
+        <LinearLayout
+            android:id="@+id/controls"
+            android:layout_width="400dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_controls_panel"
+            android:clickable="true"
+            android:elevation="12dp"
+            android:orientation="vertical"
+            android:padding="12dp">
 
-        <Button
-            android:id="@+id/settings_button"
-            style="@style/OwnYourFrame.OverlayButton"
-            android:text="@string/slideshow_settings" />
+            <LinearLayout
+                android:id="@+id/pause_button"
+                style="@style/OwnYourFrame.Control">
 
-        <Button
-            android:id="@+id/exit_button"
-            style="@style/OwnYourFrame.OverlayButton"
-            android:text="@string/slideshow_exit" />
-    </LinearLayout>
+                <ImageView
+                    android:id="@+id/pause_icon"
+                    style="@style/OwnYourFrame.ControlIcon"
+                    android:src="@drawable/ic_pause" />
+
+                <TextView
+                    android:id="@+id/pause_label"
+                    style="@style/OwnYourFrame.ControlLabel"
+                    android:text="@string/slideshow_pause" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/settings_button"
+                style="@style/OwnYourFrame.Control">
+
+                <ImageView
+                    style="@style/OwnYourFrame.ControlIcon"
+                    android:src="@drawable/ic_settings" />
+
+                <TextView
+                    style="@style/OwnYourFrame.ControlLabel"
+                    android:text="@string/slideshow_settings" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/exit_button"
+                style="@style/OwnYourFrame.Control">
+
+                <ImageView
+                    style="@style/OwnYourFrame.ControlIcon"
+                    android:src="@drawable/ic_home" />
+
+                <TextView
+                    style="@style/OwnYourFrame.ControlLabel"
+                    android:text="@string/slideshow_exit" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>
