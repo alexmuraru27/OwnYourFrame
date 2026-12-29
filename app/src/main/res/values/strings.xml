@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OwnFrame</string>
+    <string name="settings_title">OwnFrame settings</string>
+
+    <string name="slideshow_no_permission">OwnFrame needs All files access to read photos from the root of the SD card.\n\nTap the middle of the screen and open Settings to grant it.</string>
+    <string name="slideshow_no_card">No readable SD card found.\n\nInsert a FAT32-formatted microSD card with photos in its root folder.</string>
+    <string name="slideshow_empty">No photos found at the root of the SD card.\n\nCopy JPEG, PNG or WebP photos to the card root, or upload them from the web page.</string>
+    <string name="slideshow_loading">Loading photos…</string>
+    <string name="slideshow_pause">Pause</string>
+    <string name="slideshow_resume">Resume</string>
+    <string name="slideshow_settings">Settings</string>
+    <string name="slideshow_exit">Exit to Frameo</string>
+    <string name="slideshow_paused">Paused</string>
+
+    <string name="section_storage">SD card</string>
+    <string name="section_slideshow">Slideshow</string>
+    <string name="section_network">Network</string>
+    <string name="section_web">Web server</string>
+    <string name="section_maintenance">Maintenance</string>
+    <string name="section_device">Device</string>
+
+    <string name="network_wifi">Wi-Fi settings</string>
+    <string name="network_disconnected">Wi-Fi is not connected.\nTap Wi-Fi settings to connect the frame to your home network.</string>
+    <string name="network_connected">Wi-Fi connected · Frame IP %1$s · Port %2$d\nOpen this address in a browser on a phone or PC on the same network.</string>
+    <string name="network_no_address">No web address</string>
+    <string name="network_summary_disconnected">Not connected</string>
+    <string name="storage_summary">%1$d photos · %2$s free</string>
+    <string name="slideshow_summary_random">%1$s per photo · random order</string>
+    <string name="slideshow_summary_ordered">%1$s per photo · in order</string>
+    <string name="maintenance_summary">Android Settings, Developer Options, exit to Frameo</string>
+    <string name="device_summary">%1$s · Android %2$s</string>
+
+    <string name="storage_grant">Grant All files access</string>
+    <string name="storage_rescan">Rescan SD card</string>
+    <string name="storage_no_permission">All files access is not granted.</string>
+    <string name="storage_no_card">No SD card mounted.</string>
+    <string name="storage_ready">%1$s\n%2$d photos · %3$s free</string>
+    <string name="storage_grant_failed">Could not open the All files access screen. Grant it from Android Settings › Apps › Special app access › All files access.</string>
+
+    <string name="slideshow_interval">Time per photo</string>
+    <string name="slideshow_random">Random order</string>
+
+    <string name="web_enabled">Web server enabled</string>
+    <string name="web_credentials_not_set">Username and password: not set</string>
+    <string name="web_credentials_set">Username: %1$s</string>
+    <string name="web_set_credentials">Set / reset username and password</string>
+    <string name="web_needs_credentials">Set a username and password first.</string>
+    <string name="web_status_stopped">Stopped</string>
+    <string name="web_status_waiting">Waiting for Wi-Fi…</string>
+    <string name="web_status_running">Running at %1$s</string>
+    <string name="web_status_error">Error: %1$s</string>
+
+    <string name="credentials_title">Web username and password</string>
+    <string name="credentials_hint">Anyone at the frame can reset these. Saving logs out all open web sessions.</string>
+    <string name="credentials_username">Username</string>
+    <string name="credentials_password">New password</string>
+    <string name="credentials_confirm">Confirm new password</string>
+    <string name="credentials_show">Show password</string>
+    <string name="credentials_save">Save</string>
+    <string name="credentials_cancel">Cancel</string>
+    <string name="credentials_error_username">Enter a username of 1–%1$d characters.</string>
+    <string name="credentials_error_password">The password needs at least %1$d characters.</string>
+    <string name="credentials_error_password_long">The password can have at most %1$d characters.</string>
+    <string name="credentials_error_mismatch">The passwords do not match.</string>
+    <string name="credentials_saved">Username and password saved.</string>
+
+    <string name="maintenance_android_settings">Open Android Settings</string>
+    <string name="maintenance_developer_options">Open Developer Options</string>
+    <string name="maintenance_developer_failed">Developer Options did not open directly. Open Android Settings › System › Developer options.</string>
+    <string name="maintenance_exit">Exit to Frameo</string>
+
+    <string name="notification_channel">Web server</string>
+    <string name="notification_title">OwnFrame web server</string>
+</resources>
