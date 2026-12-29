@@ -56,6 +56,7 @@ class PhotoLibrary(private val context: Context)
         val newStatus: Status
         var newRoot: File? = null
         var newNames: List<String> = emptyList()
+        var listed = true
 
         if (!newFingerprint.hasPermission)
         {
@@ -71,7 +72,15 @@ class PhotoLibrary(private val context: Context)
             else
             {
                 newStatus = Status.READY
-                newNames = scan(newRoot)
+                val scanned = scan(newRoot)
+                if (scanned == null)
+                {
+                    listed = false
+                }
+                else
+                {
+                    newNames = scanned
+                }
             }
         }
 
@@ -79,7 +88,8 @@ class PhotoLibrary(private val context: Context)
             status = newStatus
             root = newRoot
             names = newNames
-            fingerprint = newFingerprint
+            // A card that could not be listed (e.g. while permissions settle) must be rescanned on the next check.
+            fingerprint = if (listed) newFingerprint else null
             version++
         }
     }
@@ -186,9 +196,10 @@ class PhotoLibrary(private val context: Context)
         return null
     }
 
-    private fun scan(cardRoot: File): List<String>
+    /** Photo names at the card root, or null when the root cannot be listed right now. */
+    private fun scan(cardRoot: File): List<String>?
     {
-        val entries = cardRoot.list() ?: return emptyList()
+        val entries = cardRoot.list() ?: return null
         val result = ArrayList<String>()
         for (entry in entries)
         {

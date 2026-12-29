@@ -44,6 +44,7 @@ class WebApp(
         return when (route)
         {
             "GET /" -> gallery(request, session)
+            "GET /has" -> hasPhoto(request)
             "GET /thumb" -> thumbnail(request)
             "GET /photo" -> photo(request)
             "POST /upload" -> upload(request, session)
@@ -204,6 +205,29 @@ class WebApp(
                 temp.delete()
             }
         }
+    }
+
+    /**
+     * Answers "yes" when a photo with this name, size and CRC32 is already on the card, so a restarted batch skips
+     * it instead of storing a duplicate.
+     */
+    private fun hasPhoto(request: HttpRequest): HttpResponse
+    {
+        val name = request.queryParam("name") ?: return HttpResponse.text(400, "Missing file name")
+        val size = request.queryParam("size")?.toLongOrNull() ?: return HttpResponse.text(400, "Missing size")
+        val crc = UploadIntegrity.parseCrc32(request.queryParam("crc")) ?: return HttpResponse.text(400, "Missing checksum")
+        var extension = FileNames.extensionOf(name)
+        if (extension == "jpeg")
+        {
+            extension = "jpg"
+        }
+        val existing = app.library.fileFor(FileNames.sanitize(name, extension))
+        val identical = existing != null && existing.length() == size && UploadIntegrity.crc32Of(existing) == crc
+        if (identical)
+        {
+            return HttpResponse.text(200, "yes")
+        }
+        return HttpResponse.text(200, "no")
     }
 
     private fun delete(request: HttpRequest, session: SessionManager.Session): HttpResponse

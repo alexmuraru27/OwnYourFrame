@@ -5,7 +5,12 @@
     var csrfMeta = document.querySelector('meta[name="csrf"]');
     var fileInput = document.getElementById('file-input');
     var dropZone = document.getElementById('drop-zone');
-    var uploadList = document.getElementById('upload-list');
+    var uploadStatus = document.getElementById('upload-status');
+    var uploadTitle = document.getElementById('upload-title');
+    var uploadBytes = document.getElementById('upload-bytes');
+    var uploadProgress = document.getElementById('upload-progress');
+    var uploadDetail = document.getElementById('upload-detail');
+    var uploadErrors = document.getElementById('upload-errors');
     var deleteForm = document.getElementById('delete-form');
     var selectAll = document.getElementById('select-all');
     var actionBar = document.getElementById('action-bar');
@@ -38,41 +43,98 @@
         return table;
     })();
 
-    function crc32Hex(buffer)
+    var CHECKSUM_CHUNK_BYTES = 4 * 1024 * 1024;
+    var UPLOAD_TIMEOUT_MILLIS = 5 * 60 * 1000;
+
+    /** CRC32 of a file, read in small pieces so large photos do not need to fit in memory at once. */
+    async function crc32Hex(file)
     {
-        var bytes = new Uint8Array(buffer);
         var crc = 0xFFFFFFFF;
-        for (var i = 0; i < bytes.length; i++)
+        for (var offset = 0; offset < file.size; offset += CHECKSUM_CHUNK_BYTES)
         {
-            crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+            var bytes = new Uint8Array(await file.slice(offset, offset + CHECKSUM_CHUNK_BYTES).arrayBuffer());
+            for (var i = 0; i < bytes.length; i++)
+            {
+                crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+            }
         }
         return ((crc ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0');
     }
 
-    function createRow(file)
+    // One batch: every photo selected or dropped until the queue is empty, shown as a single progress bar.
+    var queue = [];
+    var running = false;
+    var batch = newBatch();
+
+    function newBatch()
     {
-        var row = document.createElement('li');
-        var name = document.createElement('span');
-        var status = document.createElement('span');
-        var progress = document.createElement('progress');
-        name.className = 'file-name';
-        name.textContent = file.name;
-        status.className = 'status';
-        status.textContent = 'Waiting';
-        progress.max = 100;
-        progress.value = 0;
-        row.appendChild(name);
-        row.appendChild(status);
-        row.appendChild(progress);
-        uploadList.appendChild(row);
-        return { row: row, status: status, progress: progress };
+        return { total: 0, done: 0, failed: 0, skipped: 0, totalBytes: 0, doneBytes: 0 };
     }
 
+    function megabytes(bytes)
+    {
+        return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function showProgress(currentBytes, detail)
+    {
+        var sent = batch.doneBytes + currentBytes;
+        var percent = 100;
+        if (batch.totalBytes > 0)
+        {
+            percent = Math.round(sent * 100 / batch.totalBytes);
+        }
+        uploadTitle.textContent = 'Uploading ' + Math.min(batch.done + 1, batch.total) + ' of ' + batch.total;
+        uploadBytes.textContent = megabytes(sent) + ' of ' + megabytes(batch.totalBytes) + ' · ' + percent + '%';
+        uploadProgress.value = percent;
+        uploadDetail.textContent = detail;
+    }
+
+    function addError(name, message)
+    {
+        var item = document.createElement('li');
+        item.textContent = name + ': ' + message;
+        uploadErrors.appendChild(item);
+    }
+
+    // Returned by uploadOne when an identical photo is already on the card.
+    var ALREADY_ON_FRAME = {};
+
+    async function alreadyOnFrame(file, checksum)
+    {
+        var query = '/has?name=' + encodeURIComponent(file.name) + '&size=' + file.size + '&crc=' + checksum;
+        try
+        {
+            var response = await fetch(query, { credentials: 'same-origin' });
+            return response.ok && (await response.text()) === 'yes';
+        }
+        catch (error)
+        {
+            return false;
+        }
+    }
+
+    /**
+     * Uploads one file. Resolves to null when it was saved and verified, ALREADY_ON_FRAME when an identical photo is
+     * already on the card, or an error message.
+     */
     async function uploadOne(file)
     {
-        var ui = createRow(file);
-        ui.status.textContent = 'Checking';
-        var checksum = crc32Hex(await file.arrayBuffer());
+        showProgress(0, file.name + ' · checking');
+        var checksum;
+        try
+        {
+            checksum = await crc32Hex(file);
+        }
+        catch (error)
+        {
+            // Typically a cloud placeholder (OneDrive, Google Photos…) that is not on this device yet.
+            return 'this device could not read the file (' + error.name + ')';
+        }
+        if (await alreadyOnFrame(file, checksum))
+        {
+            return ALREADY_ON_FRAME;
+        }
         return new Promise(function (resolve)
         {
             var request = new XMLHttpRequest();
@@ -80,40 +142,40 @@
             request.setRequestHeader('X-CSRF-Token', csrfMeta.content);
             request.setRequestHeader('X-Content-CRC32', checksum);
             request.setRequestHeader('Content-Type', 'application/octet-stream');
+            request.timeout = UPLOAD_TIMEOUT_MILLIS;
             request.upload.onprogress = function (event)
             {
-                if (event.lengthComputable)
+                if (!event.lengthComputable)
                 {
-                    var percent = Math.round(event.loaded * 100 / event.total);
-                    ui.progress.value = percent;
-                    ui.status.textContent = percent + '%';
-                    if (percent === 100)
-                    {
-                        ui.status.textContent = 'Verifying on the frame';
-                    }
+                    return;
+                }
+                if (event.loaded >= event.total)
+                {
+                    showProgress(event.loaded, file.name + ' · verifying on the frame');
+                }
+                else
+                {
+                    showProgress(event.loaded, file.name);
                 }
             };
             request.onload = function ()
             {
-                ui.progress.value = 100;
                 if (request.status === 200)
                 {
-                    ui.row.className = 'ok';
-                    ui.status.textContent = 'Saved · verified';
-                    resolve(true);
+                    resolve(null);
                 }
                 else
                 {
-                    ui.row.className = 'error';
-                    ui.status.textContent = request.responseText || 'Failed';
-                    resolve(false);
+                    resolve(request.responseText || 'failed');
                 }
             };
             request.onerror = function ()
             {
-                ui.row.className = 'error';
-                ui.status.textContent = 'Connection lost';
-                resolve(false);
+                resolve('connection lost');
+            };
+            request.ontimeout = function ()
+            {
+                resolve('the frame did not answer in time');
             };
             request.send(file);
         });
@@ -129,23 +191,83 @@
         window.setTimeout(function () { toast.remove(); }, 4000);
     }
 
-    // One upload at a time keeps the frame's memory and CPU use low.
-    async function uploadAll(files)
+    function enqueue(files)
     {
-        var saved = 0;
-        for (var i = 0; i < files.length; i++)
-        {
-            if (await uploadOne(files[i]))
-            {
-                saved++;
-            }
-        }
-        if (saved === 0)
+        if (files.length === 0)
         {
             return;
         }
-        showToast(saved === 1 ? '1 photo uploaded' : saved + ' photos uploaded');
-        if (saved === files.length)
+        if (!running)
+        {
+            batch = newBatch();
+            uploadErrors.textContent = '';
+        }
+        files.forEach(function (file)
+        {
+            queue.push(file);
+            batch.total++;
+            batch.totalBytes += file.size;
+        });
+        uploadStatus.hidden = false;
+        if (!running)
+        {
+            runQueue();
+        }
+    }
+
+    // One upload at a time keeps the frame's memory and CPU use low.
+    async function runQueue()
+    {
+        running = true;
+        while (queue.length > 0)
+        {
+            var file = queue.shift();
+            var error;
+            try
+            {
+                error = await uploadOne(file);
+            }
+            catch (unexpected)
+            {
+                error = String(unexpected);
+            }
+            batch.done++;
+            batch.doneBytes += file.size;
+            if (error === ALREADY_ON_FRAME)
+            {
+                batch.skipped++;
+            }
+            else if (error !== null)
+            {
+                batch.failed++;
+                addError(file.name, error);
+            }
+        }
+        running = false;
+        finishBatch();
+    }
+
+    function finishBatch()
+    {
+        var saved = batch.total - batch.failed - batch.skipped;
+        var summary = saved + (saved === 1 ? ' photo' : ' photos') + ' uploaded and verified';
+        if (batch.skipped > 0)
+        {
+            summary += ' · ' + batch.skipped + ' already on the frame';
+        }
+        if (batch.failed > 0)
+        {
+            summary += ' · ' + batch.failed + ' failed';
+        }
+        uploadTitle.textContent = summary;
+        uploadBytes.textContent = megabytes(batch.totalBytes);
+        uploadProgress.value = 100;
+        uploadDetail.textContent = '';
+        if (saved > 0)
+        {
+            showToast(summary);
+        }
+        if (batch.failed === 0)
         {
             window.setTimeout(function () { window.location.reload(); }, 1200);
         }
@@ -156,11 +278,8 @@
         dropZone.addEventListener('click', function () { fileInput.click(); });
         fileInput.addEventListener('change', function ()
         {
-            if (fileInput.files.length > 0)
-            {
-                uploadAll(Array.prototype.slice.call(fileInput.files));
-                fileInput.value = '';
-            }
+            enqueue(Array.prototype.slice.call(fileInput.files));
+            fileInput.value = '';
         });
         dropZone.addEventListener('dragover', function (event)
         {
@@ -175,7 +294,7 @@
         {
             event.preventDefault();
             dropZone.classList.remove('dragging');
-            uploadAll(Array.prototype.slice.call(event.dataTransfer.files));
+            enqueue(Array.prototype.slice.call(event.dataTransfer.files));
         });
     }
 

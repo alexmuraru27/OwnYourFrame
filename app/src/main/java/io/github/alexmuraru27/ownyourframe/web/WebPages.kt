@@ -92,7 +92,13 @@ object WebPages
         body.append("<button id=\"drop-zone\" class=\"drop-zone\" type=\"button\">").append(UPLOAD_ICON)
         body.append("<strong>Add photos</strong><span>Tap to choose, or drop them here</span>")
         body.append("<small>JPEG, PNG or WebP · up to 50 MB each</small></button>")
-        body.append("<ul id=\"upload-list\" class=\"upload-list\"></ul></section>")
+        body.append(
+            "<div id=\"upload-status\" class=\"upload-status\" hidden>" +
+                "<div class=\"upload-head\"><strong id=\"upload-title\"></strong><span id=\"upload-bytes\" class=\"muted\"></span></div>" +
+                "<progress id=\"upload-progress\" max=\"100\" value=\"0\"></progress>" +
+                "<div id=\"upload-detail\" class=\"muted\"></div>" +
+                "<ul id=\"upload-errors\" class=\"upload-errors\"></ul></div></section>"
+        )
     }
 
     private fun appendGallery(body: StringBuilder, model: GalleryModel)
