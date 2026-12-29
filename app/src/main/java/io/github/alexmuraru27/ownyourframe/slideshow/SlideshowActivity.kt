@@ -19,7 +19,6 @@ import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.TextView
 import io.github.alexmuraru27.ownyourframe.AppSettings
-import io.github.alexmuraru27.ownyourframe.Navigation
 import io.github.alexmuraru27.ownyourframe.OwnYourFrameApp
 import io.github.alexmuraru27.ownyourframe.R
 import io.github.alexmuraru27.ownyourframe.image.PhotoShape
@@ -49,10 +48,7 @@ class SlideshowActivity : Activity()
     private lateinit var photoViews: Array<ImageView>
     private lateinit var messageView: TextView
     private lateinit var overlay: View
-    private lateinit var pausedBadge: View
     private lateinit var controls: View
-    private lateinit var pauseIcon: ImageView
-    private lateinit var pauseLabel: TextView
     private lateinit var root: View
     private lateinit var widget: FrameWidgetView
     private var draggingWidget = false
@@ -68,7 +64,6 @@ class SlideshowActivity : Activity()
     private var frontIndex = 0
     private var shown: Bitmap? = null
     private var fadingOut: Bitmap? = null
-    private var paused = false
     private var started = false
     private var generation = 0
     private val history = ArrayList<Slide>()
@@ -113,18 +108,13 @@ class SlideshowActivity : Activity()
         photoViews = arrayOf(findViewById(R.id.photo_a), findViewById(R.id.photo_b))
         messageView = findViewById(R.id.message)
         overlay = findViewById(R.id.overlay)
-        pausedBadge = findViewById(R.id.paused_badge)
         controls = findViewById(R.id.controls)
-        pauseIcon = findViewById(R.id.pause_icon)
-        pauseLabel = findViewById(R.id.pause_label)
 
         overlay.setOnClickListener { hideOverlay() }
-        findViewById<View>(R.id.pause_button).setOnClickListener { togglePause() }
         findViewById<View>(R.id.settings_button).setOnClickListener {
             hideOverlay()
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        findViewById<View>(R.id.exit_button).setOnClickListener { Navigation.exitToFrameo(this) }
 
         val gestures = GestureDetector(this, TapListener())
         root = findViewById(R.id.root)
@@ -469,30 +459,7 @@ class SlideshowActivity : Activity()
     private fun scheduleAdvance()
     {
         handler.removeCallbacks(advanceRunnable)
-        if (!paused)
-        {
-            handler.postDelayed(advanceRunnable, app.settings.intervalSeconds * 1000L)
-        }
-    }
-
-    private fun togglePause()
-    {
-        paused = !paused
-        if (paused)
-        {
-            handler.removeCallbacks(advanceRunnable)
-            pausedBadge.visibility = View.VISIBLE
-            pauseLabel.setText(R.string.slideshow_resume)
-            pauseIcon.setImageResource(R.drawable.ic_play)
-        }
-        else
-        {
-            pausedBadge.visibility = View.GONE
-            pauseLabel.setText(R.string.slideshow_pause)
-            pauseIcon.setImageResource(R.drawable.ic_pause)
-            scheduleAdvance()
-        }
-        hideOverlay()
+        handler.postDelayed(advanceRunnable, app.settings.intervalSeconds * 1000L)
     }
 
     private fun showOverlay()

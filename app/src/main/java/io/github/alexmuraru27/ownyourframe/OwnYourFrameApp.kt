@@ -1,13 +1,16 @@
 package io.github.alexmuraru27.ownyourframe
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import io.github.alexmuraru27.ownyourframe.display.SleepSchedule
+import io.github.alexmuraru27.ownyourframe.slideshow.SlideshowActivity
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
 import io.github.alexmuraru27.ownyourframe.web.CredentialStore
 import io.github.alexmuraru27.ownyourframe.web.LoginThrottle
@@ -57,6 +60,27 @@ class OwnYourFrameApp : Application()
         io.execute { library.refresh() }
         mainHandler.postDelayed(periodicCardCheck, CARD_CHECK_INTERVAL_MILLIS)
         SleepSchedule.apply(this)
+        mainHandler.postDelayed({ returnToFrontIfHome() }, RETURN_TO_FRONT_DELAY_MILLIS)
+    }
+
+    /**
+     * When the process starts again after a crash or a low-memory kill, Android shows the task underneath (often
+     * Frameo) instead of Home. As the Home app, the slideshow comes back to the front.
+     */
+    private fun returnToFrontIfHome()
+    {
+        val state = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(state)
+        if (state.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND)
+        {
+            return
+        }
+        val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+        if (home?.activityInfo?.packageName != packageName)
+        {
+            return
+        }
+        startActivity(Intent(this, SlideshowActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /** Saves new web credentials and logs out every open web session. */
@@ -88,6 +112,7 @@ class OwnYourFrameApp : Application()
     companion object
     {
         private const val CARD_CHECK_INTERVAL_MILLIS = 2L * 60L * 1000L
+        private const val RETURN_TO_FRONT_DELAY_MILLIS = 3_000L
 
         fun from(context: Context): OwnYourFrameApp
         {

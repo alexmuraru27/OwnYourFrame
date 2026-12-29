@@ -13,7 +13,7 @@
     Restores the default app-op mode (normal permission checks) for every package.
 
 .PARAMETER Adb
-    Path to adb.exe.
+    adb to use. Default: adb from PATH (Android SDK platform-tools).
 
 .EXAMPLE
     .\tools\privacy-lockdown.ps1
@@ -22,10 +22,14 @@
 param
 (
     [switch]$Revert,
-    [string]$Adb = 'D:\platform-tools\adb.exe'
+    [string]$Adb = 'adb'
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not (Get-Command $Adb -ErrorAction SilentlyContinue))
+{
+    throw "adb not found. Add Android SDK platform-tools to PATH or pass -Adb <path to adb.exe>."
+}
 
 $mode = 'ignore'
 $uidMode = 'ignore'

@@ -18,6 +18,8 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Lets the Home slideshow come back to the front after its process restarts (granted by tools/install.ps1). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:name=".OwnYourFrameApp"
@@ -29,14 +31,21 @@
         android:theme="@style/Theme.OwnYourFrame"
         tools:ignore="DataExtractionRules">
 
+        <!-- Home screen: Android opens it at boot and starts it again if its process dies. -->
         <activity
             android:name=".slideshow.SlideshowActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="true"
+            android:launchMode="singleTask"
             android:theme="@style/Theme.OwnYourFrame.Fullscreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
@@ -84,5 +93,16 @@
             android:name=".web.ProvisionReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+
+        <!-- Called only by tools/uninstall.ps1 over ADB, for the same reason. -->
+        <receiver
+            android:name=".display.PrepareUninstallReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
     </application>
+
+    <!-- "Exit to Frameo" opens Frameo directly now that OwnYourFrame is the Home app. -->
+    <queries>
+        <package android:name="net.frameo.frame" />
+    </queries>
 </manifest>

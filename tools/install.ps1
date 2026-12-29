@@ -1,9 +1,12 @@
 <#
 .SYNOPSIS
-    Installs a built OwnYourFrame APK alongside Frameo over USB ADB, blocks camera/microphone access for all apps,
-    sets the default web login, turns the web server on and opens OwnYourFrame.
+    Installs a built OwnYourFrame APK over USB ADB and makes it the Home app, blocks camera/microphone access for all
+    apps, sets the default web login and turns the web server on.
 
 .DESCRIPTION
+    As the Home app, OwnYourFrame opens at every boot and Android starts it again if its process dies. Frameo stays
+    installed; tools\uninstall.ps1 makes Frameo the Home app again and removes OwnYourFrame.
+
     The default web login is only applied when the frame has no login yet, so reinstalling never resets a
     password chosen on the frame. Change the default password on the frame after installing.
 
@@ -11,7 +14,7 @@
     The APK to install.
 
 .PARAMETER Adb
-    Path to adb.exe.
+    adb to use. Default: adb from PATH (Android SDK platform-tools).
 
 .PARAMETER WebUser
     Default web username.
@@ -26,13 +29,17 @@
 param
 (
     [string]$Apk = (Join-Path (Split-Path -Parent $PSScriptRoot) 'app\build\outputs\apk\debug\app-debug.apk'),
-    [string]$Adb = 'D:\platform-tools\adb.exe',
+    [string]$Adb = 'adb',
     [string]$WebUser = 'home',
     [string]$WebPassword = 'password'
 )
 
 $ErrorActionPreference = 'Stop'
 $package = 'io.github.alexmuraru27.ownyourframe'
+if (-not (Get-Command $Adb -ErrorAction SilentlyContinue))
+{
+    throw "adb not found. Add Android SDK platform-tools to PATH or pass -Adb <path to adb.exe>."
+}
 
 if (-not (Test-Path $Apk))
 {
@@ -50,7 +57,7 @@ if ($WebPassword.Length -lt 8)
     throw 'The web password needs at least 8 characters.'
 }
 
-Write-Output 'Installing (Frameo stays installed and enabled)...'
+Write-Output 'Installing (Frameo stays installed)...'
 & $Adb install -r $Apk
 if ($LASTEXITCODE -ne 0)
 {
@@ -66,6 +73,9 @@ Write-Output 'Granting All files access (needed to read and write photos at the 
 Write-Output 'Granting "Modify system settings" (needed for the brightness setting)...'
 & $Adb shell appops set $package WRITE_SETTINGS allow
 
+Write-Output 'Granting "Display over other apps" (lets the Home slideshow return to the front after a restart)...'
+& $Adb shell appops set $package SYSTEM_ALERT_WINDOW allow
+
 Write-Output 'Setting the default web login (an existing login is kept) and turning the web server on...'
 $quotedUser = "'" + $WebUser.Replace("'", "'\''") + "'"
 $quotedPassword = "'" + $WebPassword.Replace("'", "'\''") + "'"
@@ -74,8 +84,13 @@ $since = (& $Adb shell "date '+%m-%d %H:%M:%S.000'").Trim()
 Start-Sleep -Seconds 3
 $result = (& $Adb shell "logcat -d -T '$since' -s OwnYourFrame:I 2>/dev/null | tail -n 1") -join ' '
 
-Write-Output 'Opening OwnYourFrame...'
-& $Adb shell am start -n "$package/.slideshow.SlideshowActivity" | Out-Null
+Write-Output 'Making OwnYourFrame the Home app (opens at boot, restarts if it stops)...'
+$homeResult = (& $Adb shell cmd package set-home-activity "$package/.slideshow.SlideshowActivity") -join ' '
+if ($homeResult -notmatch 'Success')
+{
+    throw "Could not make OwnYourFrame the Home app: $homeResult"
+}
+& $Adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME | Out-Null
 
 if ($result -match 'already set')
 {

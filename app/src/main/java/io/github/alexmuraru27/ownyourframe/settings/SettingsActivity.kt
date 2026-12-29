@@ -111,7 +111,12 @@ class SettingsActivity : Activity()
         findViewById<Button>(R.id.maintenance_developer_options).setOnClickListener {
             Navigation.openDeveloperOptions(this, getString(R.string.maintenance_developer_failed))
         }
-        findViewById<Button>(R.id.maintenance_exit).setOnClickListener { Navigation.exitToFrameo(this) }
+        val exitButton = findViewById<Button>(R.id.maintenance_exit)
+        exitButton.setOnClickListener { Navigation.exitToFrameo(this) }
+        if (!Navigation.canOpenFrameo(this))
+        {
+            exitButton.visibility = View.GONE
+        }
         setSummary(R.id.row_maintenance, getString(R.string.maintenance_summary))
     }
 

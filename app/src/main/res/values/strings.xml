@@ -7,11 +7,7 @@
     <string name="slideshow_no_card">No readable SD card found.\n\nInsert a FAT32-formatted microSD card with photos in its root folder.</string>
     <string name="slideshow_empty">No photos found at the root of the SD card.\n\nCopy JPEG, PNG or WebP photos to the card root, or upload them from the web page.</string>
     <string name="slideshow_loading">Loading photos…</string>
-    <string name="slideshow_pause">Pause</string>
-    <string name="slideshow_resume">Resume</string>
     <string name="slideshow_settings">Settings</string>
-    <string name="slideshow_exit">Exit to Frameo</string>
-    <string name="slideshow_paused">Paused</string>
 
     <string name="section_storage">SD card</string>
     <string name="section_slideshow">Slideshow</string>
