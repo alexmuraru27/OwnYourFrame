@@ -58,7 +58,12 @@ if ($WebPassword.Length -lt 8)
 }
 
 Write-Output 'Installing (Frameo stays installed)...'
-& $Adb install -r $Apk
+$installResult = (& $Adb install -r $Apk 2>&1) -join ' '
+Write-Output $installResult
+if ($installResult -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE')
+{
+    throw 'The frame has OwnYourFrame signed with a different key (built on another PC, or a release build). Run .\tools\uninstall.ps1 first; this deletes the app''s settings and web login, not the photos.'
+}
 if ($LASTEXITCODE -ne 0)
 {
     throw 'Install failed.'
