@@ -82,6 +82,13 @@ Write-Output 'Granting "Modify system settings" (needed for the brightness setti
 Write-Output 'Granting "Display over other apps" (lets the Home slideshow return to the front after a restart)...'
 & $Adb shell appops set $package SYSTEM_ALERT_WINDOW allow
 
+Write-Output 'Granting the sleep-mode permission (device admin: only used to turn the screen off at the sleep time)...'
+$adminResult = (& $Adb shell dpm set-active-admin --user 0 "$package/.display.SleepAdminReceiver" 2>&1) -join ' '
+if ($adminResult -notmatch 'Success')
+{
+    Write-Warning "Could not grant the sleep-mode permission ($adminResult). The frame asks for it when sleep mode is turned on."
+}
+
 Write-Output 'Setting the default web login (an existing login is kept) and turning the web server on...'
 $quotedUser = "'" + $WebUser.Replace("'", "'\''") + "'"
 $quotedPassword = "'" + $WebPassword.Replace("'", "'\''") + "'"

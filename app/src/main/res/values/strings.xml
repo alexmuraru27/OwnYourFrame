@@ -46,7 +46,7 @@
     <string name="display_summary_sleep_on">Brightness %1$d%% · sleeps %2$s–%3$s</string>
     <string name="display_summary_sleep_off">Brightness %1$d%% · sleep mode off</string>
     <string name="sleep_admin_label">OwnYourFrame sleep mode</string>
-    <string name="sleep_admin_description">Turns the screen off at the sleep time. Turn sleep mode off in OwnYourFrame to remove this permission.</string>
+    <string name="sleep_admin_description">Lets OwnYourFrame turn the screen off at the sleep time. Nothing else is controlled.</string>
     <string name="sleep_admin_explanation">Sleep mode needs this permission to turn the screen off at night. Nothing else is controlled.</string>
 
     <string name="section_widgets">Widgets</string>

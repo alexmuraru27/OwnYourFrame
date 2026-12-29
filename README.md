@@ -63,7 +63,7 @@ The script installs the debug APK and:
 
 1. Makes OwnYourFrame the Home app and disables Frameo, which stays installed. Android then deletes the Wi-Fi network saved during Frameo's setup; reconnect once on the frame (tap the slideshow, **Settings → Wi-Fi → Wi-Fi settings**). Networks saved there are kept.
 2. Blocks camera and microphone access for all apps.
-3. Grants All files access, "Modify system settings" and "Display over other apps".
+3. Grants All files access, "Modify system settings", "Display over other apps" and the sleep-mode permission (device admin, used only to turn the screen off at the sleep time), so the frame never asks for them.
 4. Sets the default web login `home` / `password` (an existing login is kept) and turns the web server on.
 
 Options: `-Apk <file>`, `-WebUser <name>`, `-WebPassword <password>`. **Change the default password** in Settings → Manage photos.

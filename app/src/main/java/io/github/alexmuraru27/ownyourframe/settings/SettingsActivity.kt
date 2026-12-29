@@ -424,9 +424,9 @@ class SettingsActivity : Activity()
     {
         if (!sleepSwitch.isChecked)
         {
+            // The permission stays granted, so turning sleep mode on again needs no prompt; uninstall.ps1 removes it.
             app.settings.sleepEnabled = false
             SleepSchedule.apply(this)
-            SleepSchedule.removeAdmin(this)
             refreshDisplaySection()
             return
         }
@@ -435,7 +435,7 @@ class SettingsActivity : Activity()
             enableSleep()
             return
         }
-        // Android asks the user once to allow turning the screen off; the result arrives in onActivityResult.
+        // Only when install.ps1 did not grant it: Android asks the user once; the result arrives in onActivityResult.
         sleepSwitch.isChecked = false
         val request = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
             .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, SleepSchedule.adminComponent(this))
