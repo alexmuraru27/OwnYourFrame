@@ -6,6 +6,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.provider.Settings
 import io.github.alexmuraru27.ownyourframe.OwnYourFrameApp
 import java.time.LocalTime
@@ -75,6 +76,36 @@ object SleepSchedule
         }
     }
 
+    /** A short wake lock that turns the screen on; the frame's "never" screen timeout keeps it on afterwards. */
+    @Suppress("DEPRECATION")
+    fun wakeScreen(context: Context)
+    {
+        val power = context.getSystemService(PowerManager::class.java)
+        val flags = PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE
+        power.newWakeLock(flags, "OwnYourFrame:wake").acquire(WAKE_HOLD_MILLIS)
+    }
+
+    /**
+     * After Android's clock was set (by the network or by hand): sleeps or wakes the screen to match the new time.
+     * Not used at boot, where the frame's reset clock would put it to sleep at the wrong moment.
+     */
+    fun matchClock(context: Context)
+    {
+        val settings = OwnYourFrameApp.from(context).settings
+        if (!settings.sleepEnabled || !isAdminActive(context))
+        {
+            return
+        }
+        if (isSleepTime(LocalTime.now(), settings.sleepAtMinute, settings.wakeAtMinute))
+        {
+            lockNow(context)
+        }
+        else
+        {
+            wakeScreen(context)
+        }
+    }
+
     /** Arms the next sleep and wake alarms, or cancels them when sleep mode is off. */
     fun apply(context: Context)
     {
@@ -105,6 +136,21 @@ object SleepSchedule
         return now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
     }
 
+    /** True when [time] is within the sleep hours, which may run past midnight (e.g. 22:00–07:00). */
+    fun isSleepTime(time: LocalTime, sleepAtMinute: Int, wakeAtMinute: Int): Boolean
+    {
+        val minute = time.hour * 60 + time.minute
+        if (sleepAtMinute == wakeAtMinute)
+        {
+            return false
+        }
+        if (sleepAtMinute < wakeAtMinute)
+        {
+            return minute >= sleepAtMinute && minute < wakeAtMinute
+        }
+        return minute >= sleepAtMinute || minute < wakeAtMinute
+    }
+
     fun formatMinute(minuteOfDay: Int): String
     {
         return String.format("%02d:%02d", minuteOfDay / 60, minuteOfDay % 60)
@@ -125,4 +171,6 @@ object SleepSchedule
     {
         return context.getSystemService(DevicePolicyManager::class.java)
     }
+
+    private const val WAKE_HOLD_MILLIS = 10_000L
 }

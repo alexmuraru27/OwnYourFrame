@@ -6,8 +6,8 @@ import android.content.Intent
 import io.github.alexmuraru27.ownyourframe.display.SleepSchedule
 
 /**
- * After boot or an app update: starts the web server when enabled and re-arms sleep mode. After a clock or time
- * zone change: re-arms sleep mode. Never opens OwnYourFrame's UI over Frameo.
+ * After boot or an app update: starts the web server when enabled and re-arms sleep mode. After the clock or time
+ * zone was set (by the network or by hand): re-arms sleep mode and sleeps or wakes the screen to match the new time.
  */
 class BootReceiver : BroadcastReceiver()
 {
@@ -18,5 +18,9 @@ class BootReceiver : BroadcastReceiver()
             WebServerService.sync(context)
         }
         SleepSchedule.apply(context)
+        if (intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED)
+        {
+            SleepSchedule.matchClock(context)
+        }
     }
 }
