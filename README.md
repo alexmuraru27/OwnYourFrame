@@ -40,9 +40,40 @@ adb shell "wm size; ls /storage"
 - **Home app**: opens at boot and returns to the front if its process is restarted.
 - **Privacy**: no accounts, no analytics. The only outside connection is the weather from Open-Meteo, which can be turned off. The install script blocks camera and microphone access for all apps.
 
+## Prerequisites
+
+Everything runs on a Windows PC. Installing a ready-made APK needs only `adb`; building also needs the JDK and the Android SDK.
+
+| Tool | Needed for | How to get it |
+| --- | --- | --- |
+| Android SDK Platform-Tools (`adb`) | Install | `winget install Google.PlatformTools`, or [download](https://developer.android.com/tools/releases/platform-tools) and add the folder to `PATH` |
+| JDK 17 | Build | `winget install EclipseAdoptium.Temurin.17.JDK` |
+| Android SDK: platform 34 and build-tools 34.0.0 | Build | [Command-line tools](https://developer.android.com/studio#command-tools) only (no Android Studio), set up as below |
+
+To set up the Android SDK in, for example, `C:\android-sdk`: extract the command-line tools zip and move its `cmdline-tools` folder to `C:\android-sdk\cmdline-tools\latest`, then run:
+
+```powershell
+C:\android-sdk\cmdline-tools\latest\bin\sdkmanager.bat --licenses
+C:\android-sdk\cmdline-tools\latest\bin\sdkmanager.bat "platforms;android-34" "build-tools;34.0.0"
+```
+
+Gradle does not need to be installed: `gradlew.bat` downloads Gradle 8.9, and the first build downloads the Android Gradle plugin and libraries, so it needs an Internet connection.
+
+Check the setup:
+
+```powershell
+adb devices          # the frame is listed as "device" (not "unauthorized")
+java -version        # 17.x, only for building
+```
+
 ## Build
 
-Requirements: JDK 17, Android SDK (platform 34, build-tools 34). Point `JAVA_HOME` and `ANDROID_HOME` (or `sdk.dir` in `local.properties`) at them.
+Point `JAVA_HOME` at the JDK and `ANDROID_HOME` at the Android SDK (or set `sdk.dir` in `local.properties`), for example:
+
+```powershell
+$env:JAVA_HOME = (Get-ChildItem 'C:\Program Files\Eclipse Adoptium\jdk-17*' | Select-Object -Last 1).FullName
+$env:ANDROID_HOME = 'C:\android-sdk'
+```
 
 ```powershell
 .\gradlew.bat assembleDebug       # app\build\outputs\apk\debug\app-debug.apk
@@ -53,7 +84,7 @@ The debug key is created per PC (`%USERPROFILE%\.android\debug.keystore`). Updat
 
 ## Install
 
-Requirements: USB debugging enabled and authorized on the frame, and `adb` (Android SDK platform-tools) on `PATH`. Otherwise pass `-Adb <path to adb.exe>`.
+With the frame connected over USB (see [Prerequisites](#prerequisites)); pass `-Adb <path to adb.exe>` if `adb` is not on `PATH`:
 
 ```powershell
 .\tools\install.ps1
