@@ -418,6 +418,9 @@ class SettingsActivity : Activity()
         wakeAtButton.setOnClickListener {
             pickTime(app.settings.wakeAtMinute) { minute -> app.settings.wakeAtMinute = minute }
         }
+        findViewById<Button>(R.id.display_date_time).setOnClickListener {
+            Navigation.open(this, Intent(Settings.ACTION_DATE_SETTINGS), getString(R.string.display_date_time_failed))
+        }
     }
 
     private fun onSleepSwitchClicked()

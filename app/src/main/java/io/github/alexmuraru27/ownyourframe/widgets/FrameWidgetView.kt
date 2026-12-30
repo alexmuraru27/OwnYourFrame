@@ -99,13 +99,6 @@ class FrameWidgetView @JvmOverloads constructor(context: Context, attrs: Attribu
         orientation = if (variant.horizontal) HORIZONTAL else VERTICAL
         gravity = Gravity.CENTER_VERTICAL
 
-        var zone: String? = null
-        if (settings.widgetTimeZone.isNotEmpty())
-        {
-            zone = settings.widgetTimeZone
-        }
-        timeView.timeZone = zone
-        dateView.timeZone = zone
         dateView.format24Hour = variant.datePattern
         dateView.format12Hour = variant.datePattern
 

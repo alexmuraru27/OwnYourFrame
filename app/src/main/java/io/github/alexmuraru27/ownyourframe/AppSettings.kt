@@ -60,11 +60,6 @@ class AppSettings(private val prefs: SharedPreferences)
         get() = prefs.getBoolean(KEY_WIDGET_TIME, true)
         set(value) = prefs.edit().putBoolean(KEY_WIDGET_TIME, value).apply()
 
-    /** A time zone ID such as "Asia/Tokyo"; empty means the frame's own time zone. */
-    var widgetTimeZone: String
-        get() = prefs.getString(KEY_WIDGET_ZONE, null) ?: ""
-        set(value) = prefs.edit().putString(KEY_WIDGET_ZONE, value).apply()
-
     /** Horizontal position, 0 = left edge, 1 = right edge. */
     var widgetX: Float
         get() = prefs.getFloat(KEY_WIDGET_X, 0f)
@@ -117,7 +112,6 @@ class AppSettings(private val prefs: SharedPreferences)
         private const val KEY_WIDGET_VARIANT = "widget_variant"
         private const val KEY_WIDGET_DATE = "widget_show_date"
         private const val KEY_WIDGET_TIME = "widget_show_time"
-        private const val KEY_WIDGET_ZONE = "widget_time_zone"
         private const val KEY_WIDGET_X = "widget_x"
         private const val KEY_WIDGET_Y = "widget_y"
         private const val KEY_WEATHER_ENABLED = "weather_enabled"

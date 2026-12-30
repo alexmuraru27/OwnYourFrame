@@ -40,18 +40,6 @@ class WidgetsTest
     }
 
     @Test
-    fun timeZoneLabelsAreReadable()
-    {
-        assertEquals("GMT+05:30", TimeZones.offset(19_800_000))
-        assertEquals("GMT-03:00", TimeZones.offset(-10_800_000))
-        assertEquals("GMT+00:00", TimeZones.offset(0))
-        assertEquals("Buenos Aires · America/Argentina · GMT-03:00", TimeZones.label("America/Argentina/Buenos_Aires", 0L))
-        val choices = TimeZones.choices(0L)
-        assertTrue(choices.any { it.id == "Europe/Bucharest" })
-        assertTrue(choices.none { it.id == "EST5EDT" || it.id.startsWith("Etc/") })
-    }
-
-    @Test
     fun placementStaysInsideTheContainer()
     {
         assertEquals(0f, WidgetPlacement.offset(0f, 1000, 200), 0.001f)

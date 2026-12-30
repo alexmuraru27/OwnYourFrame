@@ -42,7 +42,9 @@
     <string name="display_sleep_enabled">Sleep mode</string>
     <string name="display_sleep_at">Goes to sleep at</string>
     <string name="display_wake_at">Wakes up at</string>
-    <string name="display_sleep_hint">The screen turns off at the sleep time and back on at the wake time, whichever app is showing. The power button also wakes the frame.</string>
+    <string name="display_sleep_hint">The screen turns off at the sleep time and back on at the wake time, following the frame\'s clock. Without Wi-Fi the clock is wrong after a power cut until it is set by hand. The power button also wakes the frame.</string>
+    <string name="display_date_time">Date &amp; time</string>
+    <string name="display_date_time_failed">Date &amp; time did not open directly. Open Android Settings › System › Date &amp; time.</string>
     <string name="display_summary_sleep_on">Brightness %1$d%% · sleeps %2$s–%3$s</string>
     <string name="display_summary_sleep_off">Brightness %1$d%% · sleep mode off</string>
     <string name="sleep_admin_label">OwnYourFrame sleep mode</string>
@@ -60,9 +62,6 @@
     <string name="widget_calendar">Calendar</string>
     <string name="widget_show_time">Time</string>
     <string name="widget_show_date">Date</string>
-    <string name="widget_time_zone">Time zone</string>
-    <string name="widget_time_zone_frame">Frame\'s time zone (%1$s)</string>
-    <string name="widget_time_zone_search">Search city, region or GMT offset</string>
     <string name="widget_weather">Weather</string>
     <string name="weather_enabled">Show weather</string>
     <string name="weather_hint">Weather comes from Open-Meteo over the Internet. Only the chosen city\'s coordinates are sent, at most every 30 minutes. This is the only connection OwnYourFrame makes outside your network.</string>
