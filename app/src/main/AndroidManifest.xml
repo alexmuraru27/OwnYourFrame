@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Lets the Home slideshow come back to the front after its process restarts (granted by tools/install.ps1). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Updates sent over Wi-Fi by tools/update.ps1; only OwnYourFrame itself is ever installed (see SelfUpdater). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".OwnYourFrameApp"
@@ -99,5 +101,9 @@
             android:name=".display.PrepareUninstallReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+
+        <receiver
+            android:name=".update.UpdateStatusReceiver"
+            android:exported="false" />
     </application>
 </manifest>

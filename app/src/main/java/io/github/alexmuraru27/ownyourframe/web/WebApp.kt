@@ -5,6 +5,7 @@ import io.github.alexmuraru27.ownyourframe.OwnYourFrameApp
 import io.github.alexmuraru27.ownyourframe.image.ImageProbe
 import io.github.alexmuraru27.ownyourframe.storage.FileNames
 import io.github.alexmuraru27.ownyourframe.storage.PhotoLibrary
+import io.github.alexmuraru27.ownyourframe.update.SelfUpdater
 import java.io.File
 import java.io.IOException
 
@@ -48,6 +49,7 @@ class WebApp(
             "GET /thumb" -> thumbnail(request)
             "GET /photo" -> photo(request)
             "POST /upload" -> upload(request, session)
+            "POST /update" -> update(request, session)
             "POST /delete" -> delete(request, session)
             "POST /logout" -> logout(request, session)
             else -> HttpResponse.text(404, "Not found")
@@ -223,6 +225,59 @@ class WebApp(
         }
     }
 
+    /** A new version of OwnYourFrame from tools/update.ps1. Android then asks for a tap on the frame to install it. */
+    private fun update(request: HttpRequest, session: SessionManager.Session): HttpResponse
+    {
+        if (!session.csrfMatches(request.header("x-csrf-token")))
+        {
+            return HttpResponse.text(403, "Invalid form token. Sign in again and retry.")
+        }
+        val expectedHash = request.header(UploadIntegrity.UPDATE_HASH_HEADER)?.lowercase()
+        if (expectedHash == null || expectedHash.length != SHA256_HEX_LENGTH)
+        {
+            return HttpResponse.text(400, "Missing SHA-256 checksum. Send updates with tools\\update.ps1.")
+        }
+        val length = request.contentLength
+        if (length <= 0)
+        {
+            return HttpResponse.text(400, "The file is empty")
+        }
+        if (length > MAX_UPDATE_BYTES)
+        {
+            return HttpResponse.text(413, "The file is larger than ${MAX_UPDATE_BYTES / (1024 * 1024)} MB")
+        }
+        synchronized(UPDATE_LOCK) {
+            val apk = File(app.cacheDir, "update.apk")
+            try
+            {
+                val written = UploadIntegrity.writeSynced(request.body, apk)
+                if (written.bytes != length)
+                {
+                    return HttpResponse.text(400, "The upload was incomplete. Nothing was installed; try again.")
+                }
+                // Hashed from the stored file, so both the transfer and the write to storage are checked.
+                if (UploadIntegrity.sha256Of(apk) != expectedHash)
+                {
+                    return HttpResponse.text(400, "The update was damaged on the way (SHA-256 mismatch). Nothing was installed; try again.")
+                }
+                val problem = SelfUpdater(app).install(apk)
+                if (problem != null)
+                {
+                    return HttpResponse.text(400, problem)
+                }
+                return HttpResponse.text(200, "Update sent. Tap Install on the frame to finish.")
+            }
+            catch (e: IOException)
+            {
+                return HttpResponse.text(500, "Could not receive the update")
+            }
+            finally
+            {
+                apk.delete()
+            }
+        }
+    }
+
     /**
      * Answers "yes" when a photo with this name, size and CRC32 is already on the card, so a restarted batch skips
      * it instead of storing a duplicate.
@@ -312,6 +367,9 @@ class WebApp(
         private const val PAGE_SIZE = 60
         private const val MAX_FORM_BYTES = 64 * 1024
         private const val MAX_UPLOAD_BYTES = 50L * 1024 * 1024
+        private const val MAX_UPDATE_BYTES = 64L * 1024 * 1024
+        private const val SHA256_HEX_LENGTH = 64
+        private val UPDATE_LOCK = Any()
         private const val FREE_SPACE_MARGIN_BYTES = 16L * 1024 * 1024
         private const val THUMBNAIL_CACHE_SECONDS = 86_400
     }

@@ -82,6 +82,9 @@ Write-Output 'Granting "Modify system settings" (needed for the brightness setti
 Write-Output 'Granting "Display over other apps" (lets the Home slideshow return to the front after a restart)...'
 & $Adb shell appops set $package SYSTEM_ALERT_WINDOW allow
 
+Write-Output 'Granting "Install unknown apps" (lets tools\update.ps1 update OwnYourFrame over Wi-Fi; it installs nothing else)...'
+& $Adb shell appops set $package REQUEST_INSTALL_PACKAGES allow
+
 Write-Output 'Granting the sleep-mode permission (device admin: only used to turn the screen off at the sleep time)...'
 $adminResult = (& $Adb shell dpm set-active-admin --user 0 "$package/.display.SleepAdminReceiver" 2>&1) -join ' '
 if ($adminResult -notmatch 'Success')

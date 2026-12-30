@@ -4,15 +4,18 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.security.MessageDigest
 import java.util.zip.CRC32
 
 /**
  * End-to-end upload check: the browser sends the CRC32 of the file, the frame computes it while writing, forces
- * the data onto the card (fsync) and computes it again from the file on the card.
+ * the data onto the card (fsync) and computes it again from the file on the card. App updates use SHA-256 instead,
+ * which PowerShell computes with Get-FileHash.
  */
 object UploadIntegrity
 {
     const val HEADER = "x-content-crc32"
+    const val UPDATE_HASH_HEADER = "x-content-sha256"
 
     class WriteResult(val bytes: Long, val crc32: Long)
 
@@ -66,5 +69,24 @@ object UploadIntegrity
             }
         }
         return crc.value
+    }
+
+    /** SHA-256 of the file as stored, in lowercase hexadecimal. */
+    fun sha256Of(file: File): String
+    {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buffer = ByteArray(HttpResponse.STREAM_BUFFER_BYTES)
+            while (true)
+            {
+                val read = input.read(buffer)
+                if (read < 0)
+                {
+                    break
+                }
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 }

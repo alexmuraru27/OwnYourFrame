@@ -38,6 +38,7 @@ adb shell "wm size; ls /storage"
 - **Clock, date and weather widget**, positioned by dragging it on the slideshow.
 - **Web interface** on port 8080 for phones and PCs on the local network: sign in by password or by scanning a QR code on the frame, browse, upload (checksum-verified) and delete. Clients outside the frame's local subnet are refused.
 - **Home app**: opens at boot and returns to the front if its process is restarted.
+- **Updates over Wi-Fi** from the PC, verified by SHA-256 and the app's signing key, confirmed with one tap on the frame.
 - **Privacy**: no accounts, no analytics. The only outside connection is the weather from Open-Meteo, which can be turned off. The install script blocks camera and microphone access for all apps.
 
 ## Prerequisites
@@ -94,10 +95,25 @@ The script installs the debug APK and:
 
 1. Makes OwnYourFrame the Home app and disables Frameo, which stays installed. Android then deletes the Wi-Fi network saved during Frameo's setup; reconnect once on the frame (tap the slideshow, **Settings → Wi-Fi → Wi-Fi settings**). Networks saved there are kept.
 2. Blocks camera and microphone access for all apps.
-3. Grants All files access, "Modify system settings", "Display over other apps" and the sleep-mode permission (device admin, used only to turn the screen off at the sleep time), so the frame never asks for them.
+3. Grants All files access, "Modify system settings", "Display over other apps", "Install unknown apps" (used only to update OwnYourFrame itself) and the sleep-mode permission (device admin, used only to turn the screen off at the sleep time), so the frame never asks for them.
 4. Sets the default web login `home` / `password` (an existing login is kept) and turns the web server on.
 
 Options: `-Apk <file>`, `-WebUser <name>`, `-WebPassword <password>`. **Change the default password** in Settings → Manage photos.
+
+## Update over Wi-Fi
+
+After the first install over USB, new versions need no cable. The script uses the same sign-in as the photo page, so first look on the frame: tap the slideshow, then **Manage photos**. It shows the frame's address (for example `http://192.168.1.50:8080`) and "Sign in with username: …".
+
+```powershell
+.\gradlew.bat assembleDebug
+.\tools\update.ps1 -Frame 192.168.1.50 -User home
+```
+
+- `-Frame`: the address shown on the frame.
+- `-User`: the username shown on the frame; it can be left out if it is the default `home`.
+- The script then asks for the password. It is the one set on the frame, or `password` if it was never changed.
+
+Then tap **Install** on the frame; settings, photos and permissions are kept. The frame installs the APK only if its SHA-256 matches what the PC sent, it is OwnYourFrame signed with the same key (built on the PC that installed it), and it is not an older version.
 
 ## Use
 

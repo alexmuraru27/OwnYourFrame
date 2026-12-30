@@ -113,6 +113,8 @@ class WebSecurityTest
             assertEquals(9L, written.bytes)
             assertEquals(0xCBF43926L, written.crc32)
             assertEquals(written.crc32, UploadIntegrity.crc32Of(file))
+            // Same value as PowerShell's Get-FileHash -Algorithm SHA256, which tools/update.ps1 sends.
+            assertEquals("15e2b0d3c33891ebb0f1ef609ec419420c20e320ce94c65fbc8c3312448eb225", UploadIntegrity.sha256Of(file))
         }
         finally
         {
